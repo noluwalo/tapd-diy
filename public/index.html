@@ -1,0 +1,2084 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tap'd · DIY Mechanical Keyboards</title>
+    <meta name="description" content="Tap'd · DIY mechanical keyboards. Hand-curated switches, keycaps, cases, and ready-to-ship boards for the clicky obsessed.">
+    <meta name="theme-color" content="#f4f2ee">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E⌨️%3C/text%3E%3C/svg%3E">
+    
+    <!-- Open Graph / social cards -->
+    <meta property="og:title" content="Tap'd · DIY Mechanical Keyboards">
+    <meta property="og:description" content="Build your perfect keyboard. Curated components for the clicky obsessed.">
+    <meta property="og:type" content="website">
+    
+    <!-- Preconnects first so the font request is faster -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;family=Silkscreen:wght@400;700&amp;family=Caveat:wght@400;700&amp;display=swap" rel="stylesheet">
+    
+    <!-- Tailwind via CDN. For production, swap to a precompiled build. -->
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
+    <style>
+        /* ----- BASE ----- */
+        html, body { margin: 0; padding: 0; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f2ee;
+            color: #2a2a2a;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+        .pixel-font { font-family: 'Silkscreen', cursive; letter-spacing: -0.02em; }
+        .hand-drawn { font-family: 'Caveat', cursive; }
+        
+        /* ----- LOGO (deduplicated from 12x inline base64) ----- */
+        .tapd-logo {
+            display: inline-block;
+            background: url("logo.png") center / contain no-repeat;
+        }
+        
+        /* ----- LAYOUT ----- */
+        .pegboard-grid {
+            background-image: radial-gradient(#d1d1d1 2px, transparent 2px);
+            background-size: 24px 32px;
+        }
+        .soft-shadow { box-shadow: 0 10px 30px -10px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05); }
+        .hero-keyboard-shadow { filter: drop-shadow(0 25px 25px rgba(0, 0, 0, 0.15)); }
+        .kb-preview-shadow { filter: drop-shadow(0 20px 40px rgba(0, 0, 0, 0.2)); }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        /* ----- PAGE ROUTING ----- */
+        .page-wrap { min-height: 100vh; }
+        .page-wrap.overflow-hidden { overflow: hidden; }
+        .page-wrap.h-screen { height: 100vh; }
+        [data-goto] { cursor: pointer; }
+        
+        /* ----- KEYCAPS ----- */
+        .keycap {
+            border-bottom: 3px solid rgba(0,0,0,0.15);
+            border-right: 1px solid rgba(0,0,0,0.05);
+            transition: all 0.1s ease;
+        }
+        .keycap:active { border-bottom-width: 1px; transform: translateY(2px); }
+        
+        /* ----- SHOP: product cards + filter ----- */
+        .product-card { transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        .product-card:hover .product-image { transform: translateY(-8px) rotate(1deg); }
+        .product-card.hidden-by-filter { display: none; }
+        .product-card.filter-enter { opacity: 0; transform: translateY(20px) scale(0.95); }
+        .product-card.filter-enter-active { opacity: 1; transform: translateY(0) scale(1); }
+        .filter-btn.active {
+            background-color: #2a2a2a !important;
+            color: white !important;
+            border-color: #2a2a2a !important;
+        }
+        
+        /* ----- BUILD: configurator option cards ----- */
+        .option-card { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+        .option-card.active {
+            border-color: #ffb7b2;
+            background-color: #fff;
+            box-shadow: 0 4px 12px rgba(255, 183, 178, 0.2);
+        }
+        @keyframes option-pulse {
+            0%   { transform: scale(1); }
+            50%  { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        .option-card.just-clicked { animation: option-pulse 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        .config-scroll::-webkit-scrollbar { width: 4px; }
+        .config-scroll::-webkit-scrollbar-track { background: transparent; }
+        .config-scroll::-webkit-scrollbar-thumb { background: #dcd7d0; border-radius: 10px; }
+        
+        /* ----- CART: items + removal animation ----- */
+        .pixel-item-card {
+            background: #ffffff;
+            border-bottom: 4px solid #e2e2e2;
+            transition: all 0.2s ease;
+        }
+        .pixel-item-card:hover {
+            border-bottom-color: #ffb7b2;
+            transform: translateY(-2px);
+        }
+        @keyframes cart-item-remove {
+            0%   { opacity: 1; transform: translateX(0); max-height: 200px; }
+            100% { opacity: 0; transform: translateX(-40px); max-height: 0; padding-top: 0; padding-bottom: 0; margin-bottom: 0; }
+        }
+        .pixel-item-card.removing, [data-cart-item].removing {
+            animation: cart-item-remove 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+            overflow: hidden;
+        }
+        .progress-segment { transition: width 1s ease-in-out; }
+        
+        /* ----- LEARN: mascot + quiz ----- */
+        @keyframes bounce-slow {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        .animate-mascot { animation: bounce-slow 2s ease-in-out infinite; }
+        .quiz-option:hover {
+            transform: translateY(-4px);
+            border-color: #ffb7b2;
+            background-color: #ffffff;
+        }
+        .progress-bar { transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+        
+        /* ----- TOAST (new: cart-add feedback) ----- */
+        .tapd-toast {
+            position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(120%);
+            background: #2a2a2a; color: white; padding: 14px 20px; border-radius: 12px;
+            font-family: 'Silkscreen', cursive; font-size: 12px; letter-spacing: 0.05em;
+            box-shadow: 0 10px 30px -10px rgba(0,0,0,0.3);
+            z-index: 100; transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            text-transform: uppercase;
+        }
+        .tapd-toast.show { transform: translateX(-50%) translateY(0); }
+    </style>
+    </head>
+<body>
+<div class="page-wrap overflow-x-hidden" id="page-landing" data-page="landing" >
+
+
+    
+    <nav class="fixed top-0 w-full z-50 px-8 py-6 flex justify-between items-center bg-[#f4f2ee]/80 backdrop-blur-md border-b border-gray-200/50">
+        <a href="#" data-goto="landing" class="flex items-center gap-2">
+            <span class="tapd-logo w-10 h-10 object-contain" role="img" aria-label="Tap'd crab logo"></span>
+            <span class="pixel-font text-xl font-bold tracking-tighter">tapd.diy</span>
+        </a>
+        
+        <div class="hidden md:flex items-center gap-10 text-sm font-medium tracking-wide uppercase">
+            <a href="#" data-goto="shop" class="hover:text-[#ffb7b2] transition-colors">Shop</a>
+            <a href="#" data-goto="build" class="hover:text-[#ffb7b2] transition-colors">Build</a>
+            <a href="#" data-goto="learn" class="hover:text-[#ffb7b2] transition-colors">Learn</a>
+        </div>
+
+        <div class="flex items-center gap-6">
+            <button class="hover:opacity-70 transition-opacity" aria-label="Search"><i class="ph ph-magnifying-glass text-2xl"></i></button>
+            <button data-goto="cart" aria-label="Open cart" class="hover:opacity-70 transition-opacity relative">
+                <i class="ph ph-shopping-bag text-2xl"></i>
+                <span class="cart-count absolute -top-1 -right-1 bg-[#ffb7b2] text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold">0</span>
+            </button>
+            <button class="md:hidden" aria-label="Open menu"><i class="ph ph-list text-2xl"></i></button>
+        </div>
+    </nav>
+
+    
+    <section class="relative min-h-screen pt-32 pb-20 flex flex-col items-center justify-center overflow-hidden">
+        
+        <div class="absolute inset-0 z-0 flex justify-center items-center opacity-40 select-none">
+            <div class="w-[90vw] h-[85vh] bg-[#eeeeee] rounded-2xl pegboard-grid border border-gray-300 relative">
+                
+                <div class="absolute top-10 left-10 w-48 h-20 bg-[#e0dfdb] rounded shadow-sm flex flex-col p-2 gap-1 border-b-2 border-gray-400">
+                    <div class="flex gap-1"><div class="w-4 h-4 bg-white rounded-sm"></div><div class="w-4 h-4 bg-white rounded-sm"></div><div class="w-4 h-4 bg-white rounded-sm"></div></div>
+                    <div class="w-full h-2 bg-[#ffb7b2] rounded-full mt-auto"></div>
+                </div>
+                <div class="absolute top-40 right-20 w-32 h-40 bg-white/80 rounded-lg shadow-sm border border-gray-200 flex flex-col items-center p-4">
+                    <div class="w-12 h-12 bg-gray-200 rounded-full mb-4"></div>
+                    <div class="w-full h-1 bg-gray-200 rounded mb-2"></div>
+                    <div class="w-full h-1 bg-gray-200 rounded mb-2"></div>
+                    <div class="w-2/3 h-1 bg-gray-200 rounded"></div>
+                </div>
+                <div class="absolute bottom-20 left-1/4 w-40 h-12 bg-[#333] rounded-md shadow-md flex gap-1 p-2">
+                    <div class="w-full h-full bg-[#ffb7b2]/20 rounded-sm"></div>
+                </div>
+                
+                
+                <div class="absolute top-1/4 left-[10%] w-20 h-1 bg-gray-400 rounded-full"></div>
+                <div class="absolute top-1/3 left-[8%] w-1 h-8 bg-gray-400 rounded-full"></div>
+            </div>
+        </div>
+
+        
+        <div class="relative z-10 container mx-auto px-6 text-center">
+            <div class="mb-12 inline-block">
+                <span class="pixel-font text-xs bg-[#ffb7b2]/20 text-[#e88a82] px-4 py-2 rounded-full uppercase tracking-widest font-bold">New Arrival: The Pebble-75</span>
+            </div>
+            
+            <h1 class="pixel-font text-5xl md:text-7xl font-bold mb-8 leading-tight max-w-4xl mx-auto">
+                BUILD YOUR<br>
+                <span class="text-[#ffb7b2]">PERFECT</span> KEYBOARD
+            </h1>
+            
+            
+            <div class="relative max-w-4xl mx-auto my-16 hero-keyboard-shadow group">
+                
+                <div class="absolute -top-24 -right-10 w-40 h-40 hidden lg:block">
+                    <div class="relative">
+                        <span class="tapd-logo w-32 h-32 object-contain animate-bounce" role="img" aria-label="Tap'd crab logo"></span>
+                        <div class="hand-drawn absolute top-full left-0 mt-2 text-lg text-gray-500 w-48 text-left leading-tight">
+                            <i class="ph ph-arrow-bend-right-up text-2xl block mb-1"></i>
+                            "It's so clicky!"
+                        </div>
+                    </div>
+                </div>
+
+                
+                <div class="absolute -left-24 top-1/2 hidden lg:block text-right">
+                    <div class="hand-drawn text-xl text-gray-400 mb-2">Gasket Mount System</div>
+                    <svg width="100" height="40" class="float-right text-gray-300">
+                        <path d="M100 20 Q 50 20 0 40" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 4"></path>
+                    </svg>
+                </div>
+
+                
+                <div class="bg-[#2c2c2c] p-6 rounded-3xl border-[6px] border-[#3a3a3a] shadow-inner">
+                    <div class="grid grid-cols-15 gap-1.5 p-2 bg-[#1a1a1a] rounded-xl">
+                        
+                        
+                        <div class="keycap w-10 h-10 bg-[#ffb7b2] rounded-md"></div>
+                        <div class="keycap w-10 h-10 bg-[#faf7f2] rounded-md"></div>
+                        <div class="keycap w-10 h-10 bg-[#faf7f2] rounded-md"></div>
+                        <div class="keycap w-10 h-10 bg-[#faf7f2] rounded-md"></div>
+                        <div class="keycap w-10 h-10 bg-[#faf7f2] rounded-md"></div>
+                        <div class="keycap w-10 h-10 bg-[#faf7f2] rounded-md"></div>
+                        <div class="keycap w-10 h-10 bg-[#faf7f2] rounded-md"></div>
+                        <div class="keycap w-10 h-10 bg-[#faf7f2] rounded-md"></div>
+                        <div class="keycap w-10 h-10 bg-[#faf7f2] rounded-md"></div>
+                        <div class="keycap w-10 h-10 bg-[#faf7f2] rounded-md"></div>
+                        <div class="keycap w-10 h-10 bg-[#faf7f2] rounded-md"></div>
+                        <div class="keycap w-10 h-10 bg-[#faf7f2] rounded-md"></div>
+                        <div class="keycap w-10 h-10 bg-[#faf7f2] rounded-md"></div>
+                        <div class="keycap w-10 h-10 bg-[#ffb7b2] rounded-md col-span-2"></div>
+                        
+                        <div class="keycap w-10 h-10 bg-[#dcd7d0] rounded-md col-span-2"></div>
+                        <div class="keycap w-10 h-10 bg-[#faf7f2] rounded-md"></div>
+                        <div class="keycap w-10 h-10 bg-[#faf7f2] rounded-md"></div>
+                        <div class="keycap w-10 h-10 bg-[#faf7f2] rounded-md"></div>
+                        <div class="keycap w-10 h-10 bg-[#faf7f2] rounded-md"></div>
+                        <div class="keycap w-10 h-10 bg-[#faf7f2] rounded-md"></div>
+                        <div class="keycap w-10 h-10 bg-[#faf7f2] rounded-md"></div>
+                        <div class="keycap w-10 h-10 bg-[#faf7f2] rounded-md"></div>
+                        <div class="keycap w-10 h-10 bg-[#faf7f2] rounded-md"></div>
+                        <div class="keycap w-10 h-10 bg-[#faf7f2] rounded-md"></div>
+                        <div class="keycap w-10 h-10 bg-[#faf7f2] rounded-md"></div>
+                        <div class="keycap w-10 h-10 bg-[#faf7f2] rounded-md"></div>
+                        <div class="keycap w-10 h-10 bg-[#faf7f2] rounded-md"></div>
+                        <div class="keycap w-10 h-10 bg-[#dcd7d0] rounded-md col-span-1"></div>
+                        
+                        <div class="keycap w-10 h-10 bg-[#dcd7d0] rounded-md"></div>
+                        <div class="keycap w-10 h-10 bg-[#dcd7d0] rounded-md"></div>
+                        <div class="keycap w-10 h-10 bg-[#dcd7d0] rounded-md"></div>
+                        <div class="keycap w-10 h-10 bg-[#ffb7b2] rounded-md col-span-7"></div>
+                        <div class="keycap w-10 h-10 bg-[#dcd7d0] rounded-md"></div>
+                        <div class="keycap w-10 h-10 bg-[#dcd7d0] rounded-md"></div>
+                        <div class="keycap w-10 h-10 bg-[#dcd7d0] rounded-md"></div>
+                        <div class="keycap w-10 h-10 bg-[#dcd7d0] rounded-md"></div>
+                        <div class="keycap w-10 h-10 bg-[#dcd7d0] rounded-md"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-col md:flex-row gap-6 justify-center items-center mt-12">
+                <a href="#" data-goto="shop" class="pixel-font bg-[#2a2a2a] text-white px-10 py-5 rounded-xl hover:bg-black transition-all text-lg shadow-xl hover:-translate-y-1 inline-block">
+                    SHOP KEYBOARDS
+                </a>
+                <a href="#" data-goto="build" class="pixel-font bg-white text-[#2a2a2a] border-2 border-[#2a2a2a] px-10 py-5 rounded-xl hover:bg-[#ffb7b2]/10 transition-all text-lg shadow-lg hover:-translate-y-1 inline-block">
+                    BUILD YOURS
+                </a>
+            </div>
+        </div>
+    </section>
+
+    
+    <section class="py-24 bg-white">
+        <div class="container mx-auto px-6">
+            <div class="flex flex-col md:flex-row justify-between items-end mb-16 gap-6">
+                <div>
+                    <h2 class="pixel-font text-3xl font-bold mb-4">THE WORKSHOP</h2>
+                    <p class="text-gray-500 max-w-md">Everything you need to create your custom masterpiece, from tactile switches to artisan caps.</p>
+                </div>
+                <a href="#" class="pixel-font text-[#ffb7b2] hover:underline flex items-center gap-2">View All Parts <i class="ph ph-arrow-right"></i></a>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                
+                <div class="group cursor-pointer">
+                    <div class="aspect-square bg-[#f8f7f2] rounded-2xl mb-4 overflow-hidden relative flex items-center justify-center p-12 transition-transform duration-500 group-hover:-translate-y-2">
+                        <div class="w-24 h-24 bg-white rounded-lg shadow-md border-b-4 border-gray-200">
+                            <div class="w-8 h-8 bg-[#ffb7b2] rounded-full mx-auto -mt-4 border-4 border-white"></div>
+                        </div>
+                        <div class="absolute inset-0 bg-[#ffb7b2]/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <span class="pixel-font text-xs font-bold bg-white px-4 py-2 rounded-full">EXPLORE</span>
+                        </div>
+                    </div>
+                    <h3 class="pixel-font text-lg">Switches</h3>
+                    <p class="text-xs text-gray-400 mt-1 uppercase tracking-widest font-bold">54 OPTIONS</p>
+                </div>
+
+                
+                <div class="group cursor-pointer">
+                    <div class="aspect-square bg-[#f8f7f2] rounded-2xl mb-4 overflow-hidden relative flex items-center justify-center p-12 transition-transform duration-500 group-hover:-translate-y-2">
+                        <div class="flex gap-2">
+                            <div class="w-16 h-16 bg-[#2a2a2a] rounded-lg shadow-md border-b-4 border-black"></div>
+                            <div class="w-16 h-16 bg-[#ffb7b2] rounded-lg shadow-md border-b-4 border-[#e88a82]"></div>
+                        </div>
+                        <div class="absolute inset-0 bg-[#ffb7b2]/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <span class="pixel-font text-xs font-bold bg-white px-4 py-2 rounded-full">EXPLORE</span>
+                        </div>
+                    </div>
+                    <h3 class="pixel-font text-lg">Keycaps</h3>
+                    <p class="text-xs text-gray-400 mt-1 uppercase tracking-widest font-bold">12 SETS</p>
+                </div>
+
+                
+                <div class="group cursor-pointer">
+                    <div class="aspect-square bg-[#f8f7f2] rounded-2xl mb-4 overflow-hidden relative flex items-center justify-center p-12 transition-transform duration-500 group-hover:-translate-y-2">
+                        <div class="w-36 h-12 bg-[#eeeeee] rounded-xl border-4 border-white shadow-sm flex items-center justify-center">
+                            <div class="w-4 h-1 bg-white rounded-full"></div>
+                        </div>
+                        <div class="absolute inset-0 bg-[#ffb7b2]/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <span class="pixel-font text-xs font-bold bg-white px-4 py-2 rounded-full">EXPLORE</span>
+                        </div>
+                    </div>
+                    <h3 class="pixel-font text-lg">Cases</h3>
+                    <p class="text-xs text-gray-400 mt-1 uppercase tracking-widest font-bold">9 MODELS</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    
+    <section class="py-24 bg-[#f4f2ee]">
+        <div class="container mx-auto px-6">
+            <div class="flex flex-col md:flex-row justify-between items-end mb-16 gap-6">
+                <div>
+                    <h2 class="pixel-font text-3xl font-bold mb-4">LEARN</h2>
+                    <p class="text-gray-500 max-w-md">New to custom keebs? Start here. Our guides walk you through every choice — from switches to sound.</p>
+                </div>
+                <a href="#" data-goto="learn" class="pixel-font text-[#ffb7b2] hover:underline flex items-center gap-2">All Guides <i class="ph ph-arrow-right"></i></a>
+            </div>
+
+            <a href="#" data-goto="learn" class="block group">
+                <div class="bg-white rounded-3xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-500 grid grid-cols-1 md:grid-cols-2">
+                    
+                    <div class="bg-[#ffb7b2]/10 p-12 flex items-center justify-center relative overflow-hidden min-h-[280px]">
+                        <div class="absolute inset-0 pegboard-grid opacity-30"></div>
+                        <div class="relative z-10 flex flex-col items-center gap-4">
+                            <div class="w-20 h-20 bg-[#ffb7b2] rounded-2xl flex items-center justify-center shadow-xl group-hover:scale-110 group-hover:rotate-6 transition-transform duration-500">
+                                <i class="ph-bold ph-speaker-hifi text-4xl text-white"></i>
+                            </div>
+                            <span class="pixel-font text-[10px] bg-white text-[#e88a82] px-3 py-1.5 rounded-full uppercase tracking-widest font-bold">Guide 01</span>
+                        </div>
+                    </div>
+                    
+                    <div class="p-10 md:p-12 flex flex-col justify-center">
+                        <span class="pixel-font text-[10px] text-gray-400 uppercase tracking-widest font-bold mb-3">Beginner Friendly · 3 min quiz</span>
+                        <h3 class="pixel-font text-2xl mb-4 group-hover:text-[#ffb7b2] transition-colors">Sound Profile: A Guide to Building Your Keyboard</h3>
+                        <p class="text-gray-500 leading-relaxed mb-6">Clicky, thocky, or silent? Answer 3 quick questions and we'll match you with the perfect switches, case, and keycaps for your build.</p>
+                        <div class="flex items-center gap-2 pixel-font text-sm text-[#2a2a2a] group-hover:gap-4 transition-all">
+                            START THE QUIZ <i class="ph-bold ph-arrow-right"></i>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </section>
+
+    
+    <section class="py-24 bg-[#f4f2ee] relative overflow-hidden">
+        
+        <div class="absolute top-20 left-10 hand-drawn text-2xl text-[#ffb7b2] opacity-40 select-none rotate-12">Built by You.</div>
+        <div class="absolute bottom-20 right-10 hand-drawn text-2xl text-gray-400 opacity-40 select-none -rotate-6">#tapddiy</div>
+
+        <div class="container mx-auto px-6">
+            <div class="text-center mb-20">
+                <h2 class="pixel-font text-4xl font-bold mb-4">THE GALLERY</h2>
+                <p class="text-gray-500">Show off your setup. Join the community on Discord.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                
+                <div class="relative group">
+                    <div class="bg-white p-4 shadow-xl -rotate-2 group-hover:rotate-0 transition-transform duration-500">
+                        <div class="aspect-square bg-gray-200 mb-4 rounded-sm relative overflow-hidden">
+                            <div class="absolute inset-0 bg-[#ffb7b2]/20"></div>
+                            
+                            <div class="w-full h-full flex items-center justify-center text-white">
+                                <i class="ph ph-instagram-logo text-4xl opacity-50"></i>
+                            </div>
+                        </div>
+                        <p class="hand-drawn text-xl text-gray-700">Late night typing... 🌙</p>
+                        <div class="mt-4 flex justify-between items-center text-xs text-gray-400 font-bold uppercase tracking-widest">
+                            <span>@mech_enthusiast</span>
+                            <span>2h ago</span>
+                        </div>
+                        
+                        <div class="absolute -top-4 left-1/2 -translate-x-1/2 w-16 h-8 bg-[#dcd7d0]/40 rotate-12"></div>
+                    </div>
+                </div>
+
+                
+                <div class="relative group mt-8 md:mt-12">
+                    <div class="bg-white p-4 shadow-xl rotate-3 group-hover:rotate-0 transition-transform duration-500">
+                        <div class="aspect-[4/5] bg-gray-200 mb-4 rounded-sm relative overflow-hidden">
+                            <div class="absolute inset-0 bg-[#ffb7b2]/10"></div>
+                            <div class="w-full h-full flex items-center justify-center text-white">
+                                <i class="ph ph-instagram-logo text-4xl opacity-50"></i>
+                            </div>
+                        </div>
+                        <p class="hand-drawn text-xl text-gray-700">Creamy switches only. 🍦</p>
+                        <div class="mt-4 flex justify-between items-center text-xs text-gray-400 font-bold uppercase tracking-widest">
+                            <span>@keeb_lover</span>
+                            <span>5h ago</span>
+                        </div>
+                        
+                        <div class="absolute -top-6 -right-6 w-20 h-20 opacity-20 pointer-events-none">
+                            <svg viewBox="0 0 100 100" class="w-full h-full text-[#ffb7b2] fill-none stroke-current stroke-[4]">
+                                <path d="M20 50 Q 50 10 80 50 Q 50 90 20 50"></path>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                
+                <div class="relative group">
+                    <div class="bg-white p-4 shadow-xl -rotate-1 group-hover:rotate-0 transition-transform duration-500">
+                        <div class="aspect-square bg-gray-200 mb-4 rounded-sm relative overflow-hidden">
+                            <div class="absolute inset-0 bg-[#ffb7b2]/30"></div>
+                            <div class="w-full h-full flex items-center justify-center text-white">
+                                <i class="ph ph-instagram-logo text-4xl opacity-50"></i>
+                            </div>
+                        </div>
+                        <p class="hand-drawn text-xl text-gray-700">Finally arrived! ✨</p>
+                        <div class="mt-4 flex justify-between items-center text-xs text-gray-400 font-bold uppercase tracking-widest">
+                            <span>@tapd_fan</span>
+                            <span>1d ago</span>
+                        </div>
+                    </div>
+                </div>
+
+                
+                <div class="relative group mt-12 md:mt-4">
+                    <div class="bg-white p-4 shadow-xl rotate-1 group-hover:rotate-0 transition-transform duration-500">
+                        <div class="aspect-square bg-gray-200 mb-4 rounded-sm relative overflow-hidden">
+                            <div class="absolute inset-0 bg-gray-300"></div>
+                            <div class="w-full h-full flex items-center justify-center text-white">
+                                <i class="ph ph-instagram-logo text-4xl opacity-50"></i>
+                            </div>
+                        </div>
+                        <p class="hand-drawn text-xl text-gray-700">New studio vibes.</p>
+                        <div class="mt-4 flex justify-between items-center text-xs text-gray-400 font-bold uppercase tracking-widest">
+                            <span>@minimal_desk</span>
+                            <span>2d ago</span>
+                        </div>
+                        <div class="absolute -top-4 -left-4 w-12 h-12 bg-[#ffb7b2] rounded-full flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+                             <i class="ph-bold ph-heart text-white"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-20 text-center">
+                <button class="pixel-font border-2 border-[#2a2a2a] px-8 py-4 rounded-xl hover:bg-black hover:text-white transition-all">
+                    JOIN THE DISCORD
+                </button>
+            </div>
+        </div>
+    </section>
+
+    
+    <footer class="bg-[#2a2a2a] text-white pt-24 pb-12">
+        <div class="container mx-auto px-6">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-16 mb-20">
+                <div class="col-span-1 md:col-span-2">
+                    <div class="flex items-center gap-2 mb-8">
+                        <span class="tapd-logo w-10 h-10 object-contain" role="img" aria-label="Tap'd crab logo"></span>
+                        <span class="pixel-font text-2xl font-bold tracking-tighter">tapd.diy</span>
+                    </div>
+                    <p class="text-gray-400 max-w-sm mb-8 leading-relaxed">
+                        We believe every keystroke should feel like a masterpiece. 
+                        Premium custom mechanical keyboard components for the intentional creator.
+                    </p>
+                    <div class="flex gap-6">
+                        <a href="#" class="text-gray-400 hover:text-[#ffb7b2] transition-colors text-2xl"><i class="ph ph-instagram-logo"></i></a>
+                        <a href="#" class="text-gray-400 hover:text-[#ffb7b2] transition-colors text-2xl"><i class="ph ph-twitter-logo"></i></a>
+                        <a href="#" class="text-gray-400 hover:text-[#ffb7b2] transition-colors text-2xl"><i class="ph ph-discord-logo"></i></a>
+                        <a href="#" class="text-gray-400 hover:text-[#ffb7b2] transition-colors text-2xl"><i class="ph ph-youtube-logo"></i></a>
+                    </div>
+                </div>
+
+                <div>
+                    <h4 class="pixel-font text-sm mb-8 uppercase tracking-widest text-[#ffb7b2]">Shop</h4>
+                    <ul class="space-y-4 text-gray-400">
+                        <li><a href="#" class="hover:text-white transition-colors">Pre-built Boards</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">DIY Kits</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">Group Buys</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">Artisan Caps</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">Accessories</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="pixel-font text-sm mb-8 uppercase tracking-widest text-[#ffb7b2]">Support</h4>
+                    <ul class="space-y-4 text-gray-400">
+                        <li><a href="#" class="hover:text-white transition-colors">Track Order</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">Shipping Policy</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">Returns</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">Keyboard Wiki</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">Contact Us</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="pt-12 border-t border-gray-800 flex flex-col md:flex-row justify-between items-center gap-8">
+                <div class="text-gray-500 text-sm">
+                    © 2024 tapd.diy. Made with <i class="ph-fill ph-heart text-[#ffb7b2] mx-1"></i> for the keyboard community.
+                </div>
+                <div class="flex items-center gap-8">
+                    
+                    <div class="flex items-center bg-[#1a1a1a] rounded-lg p-1 border border-gray-800">
+                        <input type="email" placeholder="Join our newsletter" class="bg-transparent border-none focus:ring-0 text-sm px-4 py-2 w-48 text-white">
+                        <button class="pixel-font bg-[#ffb7b2] text-white px-4 py-2 rounded-md hover:bg-[#e88a82] transition-colors text-xs">JOIN</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    
+    <div class="fixed bottom-6 right-6 z-50 group cursor-pointer">
+        <div class="relative">
+            <span class="tapd-logo w-14 h-14 object-contain drop-shadow-2xl group-hover:scale-110 transition-transform" role="img" aria-label="Tap'd crab logo"></span>
+            
+            <div class="absolute bottom-full right-0 mb-4 bg-white text-[#2a2a2a] px-4 py-2 rounded-lg pixel-font text-[10px] whitespace-nowrap shadow-xl opacity-0 group-hover:opacity-100 transition-opacity translate-y-2 group-hover:translate-y-0">
+                NEED SOME HELP?
+            </div>
+        </div>
+    </div>
+
+
+
+</div>
+
+<div class="page-wrap overflow-x-hidden min-h-screen flex flex-col" id="page-shop" data-page="shop" style="display: none;">
+
+
+    
+    <nav class="fixed top-0 w-full z-50 px-8 py-6 flex justify-between items-center bg-[#f4f2ee]/80 backdrop-blur-md border-b border-gray-200/50">
+        <a href="#" data-goto="landing" class="flex items-center gap-2">
+            <span class="tapd-logo w-10 h-10 object-contain" role="img" aria-label="Tap'd crab logo"></span>
+            <span class="pixel-font text-xl font-bold tracking-tighter">tapd.diy</span>
+        </a>
+        
+        <div class="hidden md:flex items-center gap-10 text-sm font-medium tracking-wide uppercase">
+            <a href="#" data-goto="shop" class="text-[#ffb7b2] transition-colors">Shop</a>
+            <a href="#" data-goto="build" class="hover:text-[#ffb7b2] transition-colors">Build</a>
+            <a href="#" data-goto="learn" class="hover:text-[#ffb7b2] transition-colors">Learn</a>
+        </div>
+
+        <div class="flex items-center gap-6">
+            <button class="hover:opacity-70 transition-opacity" aria-label="Search"><i class="ph ph-magnifying-glass text-2xl"></i></button>
+            <button data-goto="cart" aria-label="Open cart" class="hover:opacity-70 transition-opacity relative">
+                <i class="ph ph-shopping-bag text-2xl"></i>
+                <span class="cart-count absolute -top-1 -right-1 bg-[#ffb7b2] text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold">0</span>
+            </button>
+        </div>
+    </nav>
+
+    
+    <header class="pt-32 pb-12 px-8 bg-[#f4f2ee] pegboard-grid border-b border-gray-200">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <div>
+                <div class="mb-4 inline-block">
+                    <span class="pixel-font text-[10px] bg-[#ffb7b2]/20 text-[#e88a82] px-3 py-1.5 rounded-full uppercase tracking-widest font-bold">Inventory Update: May 2024</span>
+                </div>
+                <h1 class="pixel-font text-4xl font-bold">THE CATALOGUE</h1>
+                <p class="text-gray-500 mt-2 hand-drawn text-xl">Curated components for the clicky obsessed.</p>
+            </div>
+            
+            <div id="filter-bar" class="flex items-center gap-2 overflow-x-auto pb-2">
+                <button data-filter="prebuilt" class="filter-btn pixel-font text-xs bg-[#2a2a2a] text-white px-5 py-3 rounded-lg whitespace-nowrap transition-colors">Ready to Ship</button>
+                <button data-filter="all" class="filter-btn pixel-font text-xs bg-white border border-gray-200 hover:border-[#ffb7b2] px-5 py-3 rounded-lg whitespace-nowrap transition-colors">All Items</button>
+                <button data-filter="switches" class="filter-btn pixel-font text-xs bg-white border border-gray-200 hover:border-[#ffb7b2] px-5 py-3 rounded-lg whitespace-nowrap transition-colors">Switches</button>
+                <button data-filter="keycaps" class="filter-btn pixel-font text-xs bg-white border border-gray-200 hover:border-[#ffb7b2] px-5 py-3 rounded-lg whitespace-nowrap transition-colors">Keycaps</button>
+                <button data-filter="cases" class="filter-btn pixel-font text-xs bg-white border border-gray-200 hover:border-[#ffb7b2] px-5 py-3 rounded-lg whitespace-nowrap transition-colors">Cases</button>
+                <button data-filter="deskmats" class="filter-btn pixel-font text-xs bg-white border border-gray-200 hover:border-[#ffb7b2] px-5 py-3 rounded-lg whitespace-nowrap transition-colors">Deskmats</button>
+            </div>
+        </div>
+    </header>
+
+    
+    <main class="flex-grow py-16 px-8 bg-white">
+        <div class="max-w-7xl mx-auto">
+            <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-16">
+
+                <!-- ===== PREBUILT KEYBOARDS (Ready to Ship) ===== -->
+
+                <!-- Prebuild 01: The Cherry Blossom (white case, sakura accents — entry tier) -->
+                <div data-category="prebuilt" class="product-card group cursor-pointer">
+                    <div class="product-image aspect-square bg-[#f8f7f2] rounded-3xl mb-6 relative flex items-center justify-center transition-transform duration-500 overflow-hidden">
+                        <div class="w-40 h-24 bg-white rounded-xl border-b-4 border-gray-200 shadow-lg flex items-center justify-center p-2">
+                            <div class="grid grid-cols-6 gap-1">
+                                <div class="w-2.5 h-2.5 bg-[#ffb7d5] rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#faf7f2] border border-gray-200 rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#faf7f2] border border-gray-200 rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#faf7f2] border border-gray-200 rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#faf7f2] border border-gray-200 rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#ffb7d5] rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#faf7f2] border border-gray-200 rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#faf7f2] border border-gray-200 rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#faf7f2] border border-gray-200 rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#faf7f2] border border-gray-200 rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#faf7f2] border border-gray-200 rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#faf7f2] border border-gray-200 rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#faf7f2] border border-gray-200 rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#dcd7d0] rounded-sm col-span-4"></div>
+                                <div class="w-2.5 h-2.5 bg-[#faf7f2] border border-gray-200 rounded-sm"></div>
+                            </div>
+                        </div>
+                        <div class="absolute top-4 left-4">
+                            <span class="pixel-font text-[9px] bg-green-100 text-green-600 px-2 py-1 rounded font-bold uppercase tracking-tighter">Ready to Ship</span>
+                        </div>
+                        <div class="absolute inset-0 bg-[#ffb7b2]/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <button class="pixel-font text-[10px] bg-white text-black px-6 py-3 rounded-full shadow-lg">QUICK ADD</button>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h3 class="pixel-font text-base mb-1">Prebuild 01 · Cherry Blossom</h3>
+                            <p class="text-xs text-gray-400 uppercase tracking-widest font-bold">65% · Sakura Switches</p>
+                        </div>
+                        <span class="pixel-font text-sm text-[#ffb7b2]">$279.00</span>
+                    </div>
+                </div>
+
+                <!-- Prebuild 02: The Midnight Office (dark case, muted keycaps — mid tier) -->
+                <div data-category="prebuilt" class="product-card group cursor-pointer">
+                    <div class="product-image aspect-square bg-[#f8f7f2] rounded-3xl mb-6 relative flex items-center justify-center transition-transform duration-500 overflow-hidden">
+                        <div class="w-44 h-24 bg-[#2c2c2c] rounded-xl border-b-4 border-black shadow-lg flex items-center justify-center p-2">
+                            <div class="grid grid-cols-7 gap-1">
+                                <div class="w-2.5 h-2.5 bg-[#444] rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#444] rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#444] rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#444] rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#444] rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#444] rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#a78bfa] rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#444] rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#444] rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#444] rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#444] rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#444] rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#444] rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#444] rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#333] rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#333] rounded-sm col-span-5"></div>
+                                <div class="w-2.5 h-2.5 bg-[#333] rounded-sm"></div>
+                            </div>
+                        </div>
+                        <div class="absolute top-4 left-4">
+                            <span class="pixel-font text-[9px] bg-green-100 text-green-600 px-2 py-1 rounded font-bold uppercase tracking-tighter">Ready to Ship</span>
+                        </div>
+                        <div class="absolute top-4 right-4">
+                            <span class="pixel-font text-[9px] bg-[#ffb7b2]/20 text-[#e88a82] px-2 py-1 rounded font-bold uppercase tracking-tighter">Bestseller</span>
+                        </div>
+                        <div class="absolute inset-0 bg-[#ffb7b2]/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <button class="pixel-font text-[10px] bg-white text-black px-6 py-3 rounded-full shadow-lg">QUICK ADD</button>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h3 class="pixel-font text-base mb-1">Prebuild 02 · Midnight Office</h3>
+                            <p class="text-xs text-gray-400 uppercase tracking-widest font-bold">80% · Asura Switches</p>
+                        </div>
+                        <span class="pixel-font text-sm text-[#ffb7b2]">$349.00</span>
+                    </div>
+                </div>
+
+                <!-- Prebuild 03: The Power-User (full-size, premium tier) -->
+                <div data-category="prebuilt" class="product-card group cursor-pointer">
+                    <div class="product-image aspect-square bg-[#f8f7f2] rounded-3xl mb-6 relative flex items-center justify-center transition-transform duration-500 overflow-hidden">
+                        <div class="w-48 h-24 bg-[#dcd7d0] rounded-xl border-b-4 border-[#b5afa6] shadow-lg flex items-center justify-center p-2">
+                            <div class="grid grid-cols-8 gap-1">
+                                <div class="w-2.5 h-2.5 bg-[#faf7f2] border border-gray-300 rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#faf7f2] border border-gray-300 rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#faf7f2] border border-gray-300 rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#faf7f2] border border-gray-300 rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#faf7f2] border border-gray-300 rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#faf7f2] border border-gray-300 rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#ffb7b2] rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#faf7f2] border border-gray-300 rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#faf7f2] border border-gray-300 rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#faf7f2] border border-gray-300 rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#faf7f2] border border-gray-300 rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#faf7f2] border border-gray-300 rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#faf7f2] border border-gray-300 rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#faf7f2] border border-gray-300 rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#faf7f2] border border-gray-300 rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#faf7f2] border border-gray-300 rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#b5afa6] rounded-sm col-span-6"></div>
+                                <div class="w-2.5 h-2.5 bg-[#faf7f2] border border-gray-300 rounded-sm"></div>
+                                <div class="w-2.5 h-2.5 bg-[#faf7f2] border border-gray-300 rounded-sm"></div>
+                            </div>
+                        </div>
+                        <div class="absolute top-4 left-4">
+                            <span class="pixel-font text-[9px] bg-green-100 text-green-600 px-2 py-1 rounded font-bold uppercase tracking-tighter">Ready to Ship</span>
+                        </div>
+                        <div class="absolute top-4 right-4">
+                            <span class="pixel-font text-[9px] bg-blue-100 text-blue-600 px-2 py-1 rounded font-bold uppercase tracking-tighter">Premium</span>
+                        </div>
+                        <div class="absolute inset-0 bg-[#ffb7b2]/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <button class="pixel-font text-[10px] bg-white text-black px-6 py-3 rounded-full shadow-lg">QUICK ADD</button>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h3 class="pixel-font text-base mb-1">Prebuild 03 · The Power-User</h3>
+                            <p class="text-xs text-gray-400 uppercase tracking-widest font-bold">98% · Marble Clicky</p>
+                        </div>
+                        <span class="pixel-font text-sm text-[#ffb7b2]">$429.00</span>
+                    </div>
+                </div>
+
+                <!-- ===== INDIVIDUAL COMPONENTS ===== -->
+
+                <!-- Sakura Switches (renamed from Peach Linear V2, now pink) -->
+                <div data-category="switches" class="product-card group cursor-pointer">
+                    <div class="product-image aspect-square bg-[#f8f7f2] rounded-3xl mb-6 relative flex items-center justify-center transition-transform duration-500 overflow-hidden">
+                        <div class="relative w-32 h-32 flex items-center justify-center">
+                            <div class="w-24 h-24 bg-white rounded-xl shadow-sm border-b-4 border-gray-200"></div>
+                            <div class="absolute inset-0 flex items-center justify-center">
+                                <div class="w-10 h-10 bg-[#ffb7d5] rounded-full border-4 border-white -mt-4 shadow-sm"></div>
+                            </div>
+                        </div>
+                        <div class="absolute top-4 left-4">
+                            <span class="pixel-font text-[9px] bg-green-100 text-green-600 px-2 py-1 rounded font-bold uppercase tracking-tighter">In Stock</span>
+                        </div>
+                        <div class="absolute inset-0 bg-[#ffb7b2]/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <button class="pixel-font text-[10px] bg-white text-black px-6 py-3 rounded-full shadow-lg">QUICK ADD</button>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h3 class="pixel-font text-base mb-1">Sakura</h3>
+                            <p class="text-xs text-gray-400 uppercase tracking-widest font-bold">Switches</p>
+                        </div>
+                        <span class="pixel-font text-sm text-[#ffb7b2]">$0.65</span>
+                    </div>
+                </div>
+
+                <!-- Oreo PBT Set (unchanged - keycaps) -->
+                <div data-category="keycaps" class="product-card group cursor-pointer">
+                    <div class="product-image aspect-square bg-[#f8f7f2] rounded-3xl mb-6 relative flex items-center justify-center transition-transform duration-500 overflow-hidden">
+                        <div class="flex gap-2">
+                            <div class="w-16 h-16 bg-[#2a2a2a] rounded-xl shadow-md border-b-4 border-black flex items-center justify-center">
+                                <span class="pixel-font text-white text-xs opacity-40">A</span>
+                            </div>
+                            <div class="w-16 h-16 bg-[#ffb7b2] rounded-xl shadow-md border-b-4 border-[#e88a82]"></div>
+                        </div>
+                        <div class="absolute top-4 left-4">
+                            <span class="pixel-font text-[9px] bg-[#ffb7b2]/20 text-[#e88a82] px-2 py-1 rounded font-bold uppercase tracking-tighter">Limited Edition</span>
+                        </div>
+                        <div class="absolute inset-0 bg-[#ffb7b2]/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <button class="pixel-font text-[10px] bg-white text-black px-6 py-3 rounded-full shadow-lg">QUICK ADD</button>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h3 class="pixel-font text-base mb-1">Oreo PBT Set</h3>
+                            <p class="text-xs text-gray-400 uppercase tracking-widest font-bold">Keycaps</p>
+                        </div>
+                        <span class="pixel-font text-sm text-[#ffb7b2]">$125.00</span>
+                    </div>
+                </div>
+
+                <!-- Marble Clicky Switches -->
+                <div data-category="switches" class="product-card group cursor-pointer">
+                    <div class="product-image aspect-square bg-[#f8f7f2] rounded-3xl mb-6 relative flex items-center justify-center transition-transform duration-500 overflow-hidden">
+                        <div class="relative w-32 h-32 flex items-center justify-center">
+                            <div class="w-24 h-24 bg-[#dcd7d0] rounded-xl shadow-sm border-b-4 border-[#b5afa6]"></div>
+                            <div class="absolute inset-0 flex items-center justify-center">
+                                <div class="w-10 h-10 bg-white rounded-full border-4 border-[#dcd7d0] -mt-4 shadow-sm"></div>
+                            </div>
+                        </div>
+                        <div class="absolute top-4 left-4">
+                            <span class="pixel-font text-[9px] bg-blue-100 text-blue-600 px-2 py-1 rounded font-bold uppercase tracking-tighter">New Arrival</span>
+                        </div>
+                        <div class="absolute inset-0 bg-[#ffb7b2]/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <button class="pixel-font text-[10px] bg-white text-black px-6 py-3 rounded-full shadow-lg">QUICK ADD</button>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h3 class="pixel-font text-base mb-1">Marble Clicky</h3>
+                            <p class="text-xs text-gray-400 uppercase tracking-widest font-bold">Switches</p>
+                        </div>
+                        <span class="pixel-font text-sm text-[#ffb7b2]">$0.85</span>
+                    </div>
+                </div>
+
+                <!-- Mocha Dye-Sub Keycaps -->
+                <div data-category="keycaps" class="product-card group cursor-pointer">
+                    <div class="product-image aspect-square bg-[#f8f7f2] rounded-3xl mb-6 relative flex items-center justify-center transition-transform duration-500 overflow-hidden">
+                        <div class="flex gap-2">
+                            <div class="w-16 h-16 bg-[#dcd7d0] rounded-xl shadow-md border-b-4 border-[#b5afa6]"></div>
+                            <div class="w-16 h-16 bg-[#faf7f2] rounded-xl shadow-md border-b-4 border-gray-200"></div>
+                        </div>
+                        <div class="absolute top-4 left-4">
+                            <span class="pixel-font text-[9px] bg-green-100 text-green-600 px-2 py-1 rounded font-bold uppercase tracking-tighter">In Stock</span>
+                        </div>
+                        <div class="absolute inset-0 bg-[#ffb7b2]/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <button class="pixel-font text-[10px] bg-white text-black px-6 py-3 rounded-full shadow-lg">QUICK ADD</button>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h3 class="pixel-font text-base mb-1">Mocha Dye-Sub</h3>
+                            <p class="text-xs text-gray-400 uppercase tracking-widest font-bold">Keycaps</p>
+                        </div>
+                        <span class="pixel-font text-sm text-[#ffb7b2]">$89.00</span>
+                    </div>
+                </div>
+
+                <!-- Asura Switch (renamed from Honey Tactile, now purple) -->
+                <div data-category="switches" class="product-card group cursor-pointer">
+                    <div class="product-image aspect-square bg-[#f8f7f2] rounded-3xl mb-6 relative flex items-center justify-center transition-transform duration-500 overflow-hidden">
+                        <div class="relative w-32 h-32 flex items-center justify-center">
+                            <div class="w-24 h-24 bg-[#2a2a2a] rounded-xl shadow-sm border-b-4 border-black"></div>
+                            <div class="absolute inset-0 flex items-center justify-center">
+                                <div class="w-10 h-10 bg-[#a78bfa] rounded-full border-4 border-[#2a2a2a] -mt-4 shadow-sm"></div>
+                            </div>
+                        </div>
+                        <div class="absolute top-4 left-4">
+                            <span class="pixel-font text-[9px] bg-green-100 text-green-600 px-2 py-1 rounded font-bold uppercase tracking-tighter">In Stock</span>
+                        </div>
+                        <div class="absolute inset-0 bg-[#ffb7b2]/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <button class="pixel-font text-[10px] bg-white text-black px-6 py-3 rounded-full shadow-lg">QUICK ADD</button>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h3 class="pixel-font text-base mb-1">Asura</h3>
+                            <p class="text-xs text-gray-400 uppercase tracking-widest font-bold">Switches</p>
+                        </div>
+                        <span class="pixel-font text-sm text-[#ffb7b2]">$0.70</span>
+                    </div>
+                </div>
+
+                <!-- Case: Pebble-65 (smallest layout) -->
+                <div data-category="cases" class="product-card group cursor-pointer">
+                    <div class="product-image aspect-square bg-[#f8f7f2] rounded-3xl mb-6 relative flex items-center justify-center transition-transform duration-500 overflow-hidden">
+                        <div class="w-32 h-20 bg-[#2c2c2c] rounded-xl border-b-4 border-black shadow-md flex items-center justify-center">
+                            <div class="grid grid-cols-5 gap-1 p-2">
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#ffb7b2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                            </div>
+                        </div>
+                        <div class="absolute top-4 left-4">
+                            <span class="pixel-font text-[9px] bg-green-100 text-green-600 px-2 py-1 rounded font-bold uppercase tracking-tighter">In Stock</span>
+                        </div>
+                        <div class="absolute inset-0 bg-[#ffb7b2]/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <button class="pixel-font text-[10px] bg-white text-black px-6 py-3 rounded-full shadow-lg">QUICK ADD</button>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h3 class="pixel-font text-base mb-1">Pebble-65 Case</h3>
+                            <p class="text-xs text-gray-400 uppercase tracking-widest font-bold">Cases · 65%</p>
+                        </div>
+                        <span class="pixel-font text-sm text-[#ffb7b2]">$135.00</span>
+                    </div>
+                </div>
+
+                <!-- Case: Pebble-75 -->
+                <div data-category="cases" class="product-card group cursor-pointer">
+                    <div class="product-image aspect-square bg-[#f8f7f2] rounded-3xl mb-6 relative flex items-center justify-center transition-transform duration-500 overflow-hidden">
+                        <div class="w-36 h-20 bg-[#2c2c2c] rounded-xl border-b-4 border-black shadow-md flex items-center justify-center">
+                            <div class="grid grid-cols-6 gap-1 p-2">
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#ffb7b2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                            </div>
+                        </div>
+                        <div class="absolute top-4 left-4">
+                            <span class="pixel-font text-[9px] bg-[#ffb7b2]/20 text-[#e88a82] px-2 py-1 rounded font-bold uppercase tracking-tighter">Bestseller</span>
+                        </div>
+                        <div class="absolute inset-0 bg-[#ffb7b2]/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <button class="pixel-font text-[10px] bg-white text-black px-6 py-3 rounded-full shadow-lg">QUICK ADD</button>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h3 class="pixel-font text-base mb-1">Pebble-75 Case</h3>
+                            <p class="text-xs text-gray-400 uppercase tracking-widest font-bold">Cases · 75%</p>
+                        </div>
+                        <span class="pixel-font text-sm text-[#ffb7b2]">$145.00</span>
+                    </div>
+                </div>
+
+                <!-- Case: Pebble-80 -->
+                <div data-category="cases" class="product-card group cursor-pointer">
+                    <div class="product-image aspect-square bg-[#f8f7f2] rounded-3xl mb-6 relative flex items-center justify-center transition-transform duration-500 overflow-hidden">
+                        <div class="w-40 h-20 bg-[#2c2c2c] rounded-xl border-b-4 border-black shadow-md flex items-center justify-center">
+                            <div class="grid grid-cols-7 gap-1 p-2">
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#ffb7b2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                            </div>
+                        </div>
+                        <div class="absolute top-4 left-4">
+                            <span class="pixel-font text-[9px] bg-green-100 text-green-600 px-2 py-1 rounded font-bold uppercase tracking-tighter">In Stock</span>
+                        </div>
+                        <div class="absolute inset-0 bg-[#ffb7b2]/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <button class="pixel-font text-[10px] bg-white text-black px-6 py-3 rounded-full shadow-lg">QUICK ADD</button>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h3 class="pixel-font text-base mb-1">Pebble-80 Case</h3>
+                            <p class="text-xs text-gray-400 uppercase tracking-widest font-bold">Cases · 80%</p>
+                        </div>
+                        <span class="pixel-font text-sm text-[#ffb7b2]">$165.00</span>
+                    </div>
+                </div>
+
+                <!-- Case: Pebble-98 (largest) -->
+                <div data-category="cases" class="product-card group cursor-pointer">
+                    <div class="product-image aspect-square bg-[#f8f7f2] rounded-3xl mb-6 relative flex items-center justify-center transition-transform duration-500 overflow-hidden">
+                        <div class="w-44 h-20 bg-[#2c2c2c] rounded-xl border-b-4 border-black shadow-md flex items-center justify-center">
+                            <div class="grid grid-cols-8 gap-1 p-2">
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#ffb7b2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                                <div class="w-2 h-2 bg-[#faf7f2] rounded-sm"></div>
+                            </div>
+                        </div>
+                        <div class="absolute top-4 left-4">
+                            <span class="pixel-font text-[9px] bg-blue-100 text-blue-600 px-2 py-1 rounded font-bold uppercase tracking-tighter">New Arrival</span>
+                        </div>
+                        <div class="absolute inset-0 bg-[#ffb7b2]/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <button class="pixel-font text-[10px] bg-white text-black px-6 py-3 rounded-full shadow-lg">QUICK ADD</button>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h3 class="pixel-font text-base mb-1">Pebble-98 Case</h3>
+                            <p class="text-xs text-gray-400 uppercase tracking-widest font-bold">Cases · 98%</p>
+                        </div>
+                        <span class="pixel-font text-sm text-[#ffb7b2]">$185.00</span>
+                    </div>
+                </div>
+
+                <!-- Deskmat: Sakura (added one so 'Deskmats' filter has something) -->
+                <div data-category="deskmats" class="product-card group cursor-pointer">
+                    <div class="product-image aspect-square bg-[#f8f7f2] rounded-3xl mb-6 relative flex items-center justify-center transition-transform duration-500 overflow-hidden">
+                        <div class="w-40 h-28 bg-[#ffb7d5] rounded-lg shadow-md border-b-2 border-[#e88aae] relative overflow-hidden">
+                            <div class="absolute inset-2 border border-white/40 rounded-md"></div>
+                            <div class="absolute bottom-2 right-3 hand-drawn text-xs text-white/70">tap'd</div>
+                        </div>
+                        <div class="absolute top-4 left-4">
+                            <span class="pixel-font text-[9px] bg-green-100 text-green-600 px-2 py-1 rounded font-bold uppercase tracking-tighter">In Stock</span>
+                        </div>
+                        <div class="absolute inset-0 bg-[#ffb7b2]/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <button class="pixel-font text-[10px] bg-white text-black px-6 py-3 rounded-full shadow-lg">QUICK ADD</button>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h3 class="pixel-font text-base mb-1">Sakura Deskmat</h3>
+                            <p class="text-xs text-gray-400 uppercase tracking-widest font-bold">Deskmats</p>
+                        </div>
+                        <span class="pixel-font text-sm text-[#ffb7b2]">$32.00</span>
+                    </div>
+                </div>
+
+            </div>
+            
+            <!-- Empty state message for filtered views with no results -->
+            <div id="empty-state" class="hidden text-center py-16">
+                <p class="hand-drawn text-2xl text-gray-400">No items in this category yet — check back soon!</p>
+            </div>
+            
+            <div class="mt-24 flex justify-center items-center gap-4">
+                <div class="flex gap-2">
+                    <button class="w-12 h-12 bg-[#2a2a2a] text-white rounded-xl pixel-font text-xs">01</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    
+    <footer class="bg-[#2a2a2a] text-white pt-20 pb-10">
+        <div class="max-w-7xl mx-auto px-8">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-12 mb-16">
+                <div class="col-span-1 md:col-span-2">
+                    <div class="flex items-center gap-2 mb-6">
+                        <span class="tapd-logo w-10 h-10 object-contain" role="img" aria-label="Tap'd crab logo"></span>
+                        <span class="pixel-font text-xl font-bold tracking-tighter">tapd.diy</span>
+                    </div>
+                    <p class="text-gray-400 max-w-sm mb-6 leading-relaxed">
+                        Premium custom mechanical keyboard components for the intentional creator.
+                    </p>
+                    <div class="flex gap-5">
+                        <a href="#" class="text-gray-400 hover:text-[#ffb7b2] transition-colors text-xl"><i class="ph ph-instagram-logo"></i></a>
+                        <a href="#" class="text-gray-400 hover:text-[#ffb7b2] transition-colors text-xl"><i class="ph ph-discord-logo"></i></a>
+                        <a href="#" class="text-gray-400 hover:text-[#ffb7b2] transition-colors text-xl"><i class="ph ph-twitter-logo"></i></a>
+                    </div>
+                </div>
+                <div>
+                    <h4 class="pixel-font text-[10px] mb-6 uppercase tracking-widest text-[#ffb7b2]">Support</h4>
+                    <ul class="space-y-3 text-sm text-gray-400">
+                        <li><a href="#" class="hover:text-white">Shipping Policy</a></li>
+                        <li><a href="#" class="hover:text-white">Returns &amp; Refunds</a></li>
+                        <li><a href="#" class="hover:text-white">Contact Us</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="pixel-font text-[10px] mb-6 uppercase tracking-widest text-[#ffb7b2]">Account</h4>
+                    <ul class="space-y-3 text-sm text-gray-400">
+                        <li><a href="#" class="hover:text-white">Track Order</a></li>
+                        <li><a href="#" class="hover:text-white">Login / Join</a></li>
+                        <li><a href="#" class="hover:text-white">Wishlist</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="pt-8 border-t border-gray-800 flex flex-col md:flex-row justify-between items-center text-[11px] text-gray-500 uppercase tracking-widest font-bold">
+                <div>© 2024 TAPD.DIY — ALL RIGHTS RESERVED</div>
+                <div class="flex gap-6 mt-4 md:mt-0">
+                    <span>Privacy Policy</span>
+                    <span>Terms of Service</span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    
+    <div class="fixed bottom-8 right-8 z-50 group cursor-pointer">
+        <span class="tapd-logo w-14 h-14 object-contain drop-shadow-xl group-hover:scale-110 transition-transform" role="img" aria-label="Tap'd crab logo"></span>
+    </div>
+
+
+
+    <script>
+        // Catalogue filter logic — clicks on filter buttons hide/show product cards based on data-category
+        (function () {
+            const buttons = document.querySelectorAll('.filter-btn');
+            const cards = document.querySelectorAll('.product-card');
+            const emptyState = document.getElementById('empty-state');
+
+            buttons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const filter = btn.getAttribute('data-filter');
+
+                    // Update active button styling
+                    buttons.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+
+                    // First, fade everything out for the animation
+                    cards.forEach(card => {
+                        card.classList.add('filter-enter');
+                    });
+
+                    // Then after a short delay, decide which to show
+                    setTimeout(() => {
+                        let visibleCount = 0;
+                        cards.forEach(card => {
+                            const category = card.getAttribute('data-category');
+                            const shouldShow = (filter === 'all' || category === filter);
+                            if (shouldShow) {
+                                card.classList.remove('hidden-by-filter');
+                                visibleCount++;
+                                // small stagger so cards pop in one after another
+                                setTimeout(() => {
+                                    card.classList.remove('filter-enter');
+                                    card.classList.add('filter-enter-active');
+                                }, visibleCount * 40);
+                            } else {
+                                card.classList.add('hidden-by-filter');
+                                card.classList.remove('filter-enter', 'filter-enter-active');
+                            }
+                        });
+                        // Toggle the empty-state message if no cards match
+                        if (visibleCount === 0) {
+                            emptyState.classList.remove('hidden');
+                        } else {
+                            emptyState.classList.add('hidden');
+                        }
+                    }, 120);
+                });
+            });
+
+            // Initial state: filter to "Ready to Ship" on page load so the catalog
+            // opens already showing the 3 prebuilt keyboards (no flash of other items)
+            cards.forEach(card => {
+                if (card.getAttribute('data-category') !== 'prebuilt') {
+                    card.classList.add('hidden-by-filter');
+                }
+            });
+        })();
+    </script>
+
+</div>
+
+<div class="page-wrap overflow-hidden h-screen flex flex-col" id="page-build" data-page="build" style="display: none;">
+
+
+    <nav class="w-full z-50 px-8 py-5 flex justify-between items-center bg-[#f4f2ee] border-b border-gray-200/50">
+        <a href="#" data-goto="landing" class="flex items-center gap-2">
+            <span class="tapd-logo w-10 h-10 object-contain" role="img" aria-label="Tap'd crab logo"></span>
+            <span class="pixel-font text-xl font-bold tracking-tighter">tapd.diy</span>
+        </a>
+        
+        <div class="hidden md:flex items-center gap-10 text-sm font-medium tracking-wide uppercase">
+            <a href="#" data-goto="shop" class="hover:text-[#ffb7b2] transition-colors">Shop</a>
+            <a href="#" data-goto="build" class="text-[#ffb7b2] transition-colors border-b-2 border-[#ffb7b2] pb-1">Build</a>
+            <a href="#" data-goto="learn" class="hover:text-[#ffb7b2] transition-colors">Learn</a>
+        </div>
+
+        <div class="flex items-center gap-6">
+            <button data-goto="cart" aria-label="Open cart" class="hover:opacity-70 transition-opacity relative">
+                <i class="ph ph-shopping-bag text-2xl"></i>
+                <span class="cart-count absolute -top-1 -right-1 bg-[#ffb7b2] text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold">0</span>
+            </button>
+            <div class="w-10 h-10 rounded-full bg-gray-200 border-2 border-white shadow-sm overflow-hidden">
+                <div class="w-full h-full bg-[#ffb7b2]/30 flex items-center justify-center">
+                    <i class="ph ph-user text-xl text-gray-500"></i>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-1 flex overflow-hidden">
+        
+        <div class="flex-1 relative pegboard-grid flex items-center justify-center bg-[#f4f2ee] p-12">
+            
+            <div class="absolute top-10 left-10">
+                <div class="hand-drawn text-2xl text-gray-400 rotate-[-5deg]">
+                    Live Preview: Custom Build #042
+                </div>
+            </div>
+
+            
+            <div class="relative w-full max-w-4xl">
+                
+                <div class="bg-[#2c2c2c] p-7 rounded-[40px] border-[8px] border-[#3a3a3a] kb-preview-shadow transition-colors duration-500" id="kb-case">
+                    
+                    <div class="bg-[#1a1a1a] p-3 rounded-2xl shadow-inner grid grid-cols-15 gap-2" id="kb-grid">
+                        
+                        <div class="keycap w-full aspect-square bg-[#faf7f2] rounded-lg"></div>
+                        <div class="keycap w-full aspect-square bg-[#faf7f2] rounded-lg"></div>
+                        <div class="keycap w-full aspect-square bg-[#faf7f2] rounded-lg"></div>
+                        <div class="keycap w-full aspect-square bg-[#faf7f2] rounded-lg"></div>
+                        <div class="keycap w-full aspect-square bg-[#faf7f2] rounded-lg"></div>
+                        <div class="keycap w-full aspect-square bg-[#faf7f2] rounded-lg"></div>
+                        <div class="keycap w-full aspect-square bg-[#faf7f2] rounded-lg"></div>
+                        <div class="keycap w-full aspect-square bg-[#faf7f2] rounded-lg"></div>
+                        <div class="keycap w-full aspect-square bg-[#faf7f2] rounded-lg"></div>
+                        <div class="keycap w-full aspect-square bg-[#faf7f2] rounded-lg"></div>
+                        <div class="keycap w-full aspect-square bg-[#faf7f2] rounded-lg"></div>
+                        <div class="keycap w-full aspect-square bg-[#faf7f2] rounded-lg"></div>
+                        <div class="keycap w-full aspect-square bg-[#faf7f2] rounded-lg"></div>
+                        <div class="keycap col-span-2 bg-[#ffb7b2] rounded-lg"></div>
+
+                        
+                        <div class="keycap col-span-2 bg-[#dcd7d0] rounded-lg"></div>
+                        <div class="keycap w-full aspect-square bg-[#faf7f2] rounded-lg"></div>
+                        <div class="keycap w-full aspect-square bg-[#faf7f2] rounded-lg"></div>
+                        <div class="keycap w-full aspect-square bg-[#faf7f2] rounded-lg"></div>
+                        <div class="keycap w-full aspect-square bg-[#faf7f2] rounded-lg"></div>
+                        <div class="keycap w-full aspect-square bg-[#faf7f2] rounded-lg"></div>
+                        <div class="keycap w-full aspect-square bg-[#faf7f2] rounded-lg"></div>
+                        <div class="keycap w-full aspect-square bg-[#faf7f2] rounded-lg"></div>
+                        <div class="keycap w-full aspect-square bg-[#faf7f2] rounded-lg"></div>
+                        <div class="keycap w-full aspect-square bg-[#faf7f2] rounded-lg"></div>
+                        <div class="keycap w-full aspect-square bg-[#faf7f2] rounded-lg"></div>
+                        <div class="keycap w-full aspect-square bg-[#faf7f2] rounded-lg"></div>
+                        <div class="keycap col-span-1 bg-[#dcd7d0] rounded-lg"></div>
+
+                        
+                        <div class="keycap w-full aspect-square bg-[#dcd7d0] rounded-lg"></div>
+                        <div class="keycap w-full aspect-square bg-[#dcd7d0] rounded-lg"></div>
+                        <div class="keycap w-full aspect-square bg-[#dcd7d0] rounded-lg"></div>
+                        <div class="keycap col-span-7 bg-[#ffb7b2] rounded-lg"></div>
+                        <div class="keycap w-full aspect-square bg-[#dcd7d0] rounded-lg"></div>
+                        <div class="keycap w-full aspect-square bg-[#dcd7d0] rounded-lg"></div>
+                        <div class="keycap w-full aspect-square bg-[#dcd7d0] rounded-lg"></div>
+                        <div class="keycap w-full aspect-square bg-[#dcd7d0] rounded-lg"></div>
+                        <div class="keycap w-full aspect-square bg-[#dcd7d0] rounded-lg"></div>
+                    </div>
+                </div>
+
+                
+                <div class="absolute -bottom-16 right-0 hand-drawn text-xl text-gray-500 flex items-center gap-2">
+                    "This matte finish is incredible" <i class="ph ph-arrow-bend-left-up text-2xl"></i>
+                </div>
+            </div>
+
+            
+            <div class="absolute bottom-8 left-8 glass-card bg-white/60 p-4 rounded-xl border border-white/40 flex gap-8 items-center">
+                <div>
+                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Est. Weight</p>
+                    <p class="pixel-font text-sm">1.42 KG</p>
+                </div>
+                <div class="w-px h-8 bg-gray-300"></div>
+                <div>
+                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Typing Angle</p>
+                    <p class="pixel-font text-sm">7.5°</p>
+                </div>
+                <div class="w-px h-8 bg-gray-300"></div>
+                <div>
+                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Connectivity</p>
+                    <p class="pixel-font text-sm">USB-C / BT 5.1</p>
+                </div>
+            </div>
+        </div>
+
+        
+        <aside class="w-96 bg-white border-l border-gray-200 flex flex-col">
+            <div class="p-8 border-b border-gray-100">
+                <h2 class="pixel-font text-2xl font-bold mb-2">CONFIGURATOR</h2>
+                <p class="text-xs text-gray-400 font-medium uppercase tracking-widest">Design your endgame board</p>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-8 config-scroll space-y-10">
+                
+                <section>
+                    <div class="flex justify-between items-end mb-4">
+                        <label class="pixel-font text-sm uppercase tracking-wider">1. Layout</label>
+                        <span class="text-[10px] font-bold text-[#ffb7b2]">75% SELECTED</span>
+                    </div>
+                    <div class="grid grid-cols-4 gap-2" data-option-group="layout">
+                        <button class="option-card border-2 border-gray-100 rounded-xl p-3 text-center hover:border-gray-300">
+                            <span class="pixel-font text-xs block mb-1">65%</span>
+                            <div class="w-7 h-3 bg-gray-200 mx-auto rounded-sm"></div>
+                        </button>
+                        <button class="option-card active border-2 border-gray-100 rounded-xl p-3 text-center">
+                            <span class="pixel-font text-xs block mb-1">75%</span>
+                            <div class="w-8 h-3 bg-gray-400 mx-auto rounded-sm"></div>
+                        </button>
+                        <button class="option-card border-2 border-gray-100 rounded-xl p-3 text-center hover:border-gray-300">
+                            <span class="pixel-font text-xs block mb-1">80%</span>
+                            <div class="w-9 h-3 bg-gray-200 mx-auto rounded-sm"></div>
+                        </button>
+                        <button class="option-card border-2 border-gray-100 rounded-xl p-3 text-center hover:border-gray-300">
+                            <span class="pixel-font text-xs block mb-1">98%</span>
+                            <div class="w-11 h-3 bg-gray-200 mx-auto rounded-sm"></div>
+                        </button>
+                    </div>
+                </section>
+
+                
+                <section>
+                    <label class="pixel-font text-sm uppercase tracking-wider block mb-4">2. Switch Type</label>
+                    <div class="space-y-3" data-option-group="switch">
+                        <div class="option-card border-2 border-gray-100 rounded-xl p-4 flex items-center gap-4 cursor-pointer hover:border-gray-200">
+                            <div class="w-8 h-8 bg-[#ffb7d5] rounded-md shadow-sm border-b-2 border-[#e88aae]"></div>
+                            <div>
+                                <p class="text-sm font-bold">Sakura Switch</p>
+                                <p class="text-[10px] text-gray-400">Linear · Smooth, quiet, 62g</p>
+                            </div>
+                        </div>
+                        <div class="option-card active border-2 border-gray-100 rounded-xl p-4 flex items-center gap-4 cursor-pointer">
+                            <div class="w-8 h-8 bg-[#a78bfa] rounded-md shadow-sm border-b-2 border-[#7c5fd9] flex items-center justify-center">
+                                <div class="w-4 h-4 bg-white rounded-full"></div>
+                            </div>
+                            <div>
+                                <p class="text-sm font-bold">Asura Switch</p>
+                                <p class="text-[10px] text-gray-400">Tactile · Legendary "thock", 67g</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                
+                <section>
+                    <label class="pixel-font text-sm uppercase tracking-wider block mb-4">3. Keycap Set</label>
+                    <div class="grid grid-cols-2 gap-4" data-option-group="keycap">
+                        <div class="option-card active border-2 border-transparent rounded-lg p-1 cursor-pointer">
+                            <div class="aspect-video bg-[#faf7f2] rounded-lg border-2 border-gray-100 mb-2 p-2 flex gap-1 items-end transition-colors">
+                                <div class="w-4 h-4 bg-[#faf7f2] border border-gray-200 rounded-sm"></div>
+                                <div class="w-4 h-6 bg-[#ffb7b2] border border-gray-200 rounded-sm"></div>
+                                <div class="w-4 h-4 bg-[#dcd7d0] border border-gray-200 rounded-sm"></div>
+                            </div>
+                            <p class="text-[10px] font-bold uppercase tracking-widest text-center">Original Pastel</p>
+                        </div>
+                        <div class="option-card border-2 border-transparent rounded-lg p-1 cursor-pointer">
+                            <div class="aspect-video bg-[#2a2a2a] rounded-lg border-2 border-gray-100 mb-2 p-2 flex gap-1 items-end transition-colors">
+                                <div class="w-4 h-4 bg-[#333] border border-black/20 rounded-sm"></div>
+                                <div class="w-4 h-6 bg-[#444] border border-black/20 rounded-sm"></div>
+                                <div class="w-4 h-4 bg-[#ffb7b2] border border-black/20 rounded-sm"></div>
+                            </div>
+                            <p class="text-[10px] font-bold uppercase tracking-widest text-center">Dark Mode</p>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            
+            <div class="p-8 bg-gray-50 border-t border-gray-200">
+                <div class="flex justify-between items-center mb-6">
+                    <div>
+                        <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Total Price</p>
+                        <p class="pixel-font text-xl">$349.00</p>
+                    </div>
+                    <button class="w-12 h-12 rounded-full border-2 border-[#ffb7b2] flex items-center justify-center text-[#ffb7b2] hover:bg-[#ffb7b2] hover:text-white transition-colors" title="Save Configuration">
+                        <i class="ph ph-heart text-xl"></i>
+                    </button>
+                </div>
+                <a href="#" id="build-add-to-cart" data-goto="cart" class="block w-full text-center pixel-font bg-[#2a2a2a] text-white py-4 rounded-xl hover:bg-black transition-all shadow-lg shadow-black/10">
+                    ADD TO CART
+                </a>
+            </div>
+        </aside>
+    </main>
+
+    
+    <div class="fixed bottom-6 right-[400px] z-50 group cursor-pointer">
+        <div class="relative">
+            <span class="tapd-logo w-14 h-14 object-contain drop-shadow-2xl group-hover:scale-110 transition-transform" role="img" aria-label="Tap'd crab logo"></span>
+            <div class="absolute bottom-full right-0 mb-4 bg-[#2a2a2a] text-white px-4 py-2 rounded-lg pixel-font text-[10px] whitespace-nowrap shadow-xl opacity-0 group-hover:opacity-100 transition-all translate-y-2 group-hover:translate-y-0">
+                HAVE QUESTIONS?
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+      // Configurator option picker — radio-group behaviour scoped to each [data-option-group]
+      (function () {
+        const groups = document.querySelectorAll('[data-option-group]');
+        groups.forEach(group => {
+          const groupName = group.getAttribute('data-option-group');
+          group.querySelectorAll('.option-card').forEach(option => {
+            option.addEventListener('click', () => {
+              // Deactivate siblings in this group
+              group.querySelectorAll('.option-card').forEach(sib => sib.classList.remove('active'));
+              // Activate the clicked one
+              option.classList.add('active', 'just-clicked');
+              // Remove the pulse class after the animation runs so it can fire again
+              setTimeout(() => option.classList.remove('just-clicked'), 350);
+
+              // Special case for the layout group: update the "XX% SELECTED" indicator
+              if (groupName === 'layout') {
+                const label = option.querySelector('.pixel-font')?.textContent?.trim();
+                const indicator = document.querySelector('section .text-\\[\\#ffb7b2\\]');
+                // Find the indicator more reliably by walking from this group up
+                const section = group.closest('section');
+                const ind = section?.querySelector('.text-\\[10px\\].font-bold.text-\\[\\#ffb7b2\\]');
+                if (ind && label) ind.textContent = `${label} SELECTED`;
+              }
+            });
+          });
+        });
+      })();
+    </script>
+
+
+</div>
+
+<div class="page-wrap overflow-x-hidden min-h-screen flex flex-col" id="page-cart" data-page="cart" style="display: none;">
+
+
+    <nav class="fixed top-0 w-full z-50 px-8 py-6 flex justify-between items-center bg-[#f4f2ee]/80 backdrop-blur-md border-b border-gray-200/50">
+        <a href="#" data-goto="landing" class="flex items-center gap-2">
+            <span class="tapd-logo w-10 h-10 object-contain" role="img" aria-label="Tap'd crab logo"></span>
+            <span class="pixel-font text-xl font-bold tracking-tighter">tapd.diy</span>
+        </a>
+        
+        <div class="hidden md:flex items-center gap-10 text-sm font-medium tracking-wide uppercase">
+            <a href="#" data-goto="shop" class="hover:text-[#ffb7b2] transition-colors">Shop</a>
+            <a href="#" data-goto="build" class="hover:text-[#ffb7b2] transition-colors">Build</a>
+            <a href="#" data-goto="learn" class="hover:text-[#ffb7b2] transition-colors">Learn</a>
+        </div>
+
+        <div class="flex items-center gap-6">
+            <button class="hover:opacity-70 transition-opacity" aria-label="Search"><i class="ph ph-magnifying-glass text-2xl"></i></button>
+            <button class="hover:opacity-70 transition-opacity relative">
+                <i class="ph ph-shopping-bag text-2xl text-[#ffb7b2]"></i>
+                <span class="cart-count absolute -top-1 -right-1 bg-[#ffb7b2] text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold">3</span>
+            </button>
+        </div>
+    </nav>
+
+    <main class="flex-grow pt-32 pb-20 container mx-auto px-6 max-w-6xl">
+        <div class="flex flex-col lg:flex-row gap-12">
+            
+            <div class="flex-grow">
+                <div class="flex items-center gap-4 mb-8">
+                    <h1 class="pixel-font text-3xl font-bold">YOUR BUILD SUMMARY</h1>
+                    <div class="h-px bg-gray-300 flex-grow"></div>
+                </div>
+
+                <div id="cart-items" class="space-y-6">
+
+                    <!-- Empty cart state — hidden until all items are removed -->
+                    <div id="cart-empty-state" class="hidden text-center py-16 bg-white rounded-2xl border-2 border-dashed border-gray-200">
+                        <p class="pixel-font text-lg mb-2">YOUR CART IS EMPTY</p>
+                        <p class="hand-drawn text-2xl text-gray-400 mb-6">"Build me, I'm lonely!"</p>
+                        <a href="#" data-goto="build" class="inline-block pixel-font text-xs bg-[#ffb7b2] text-white px-6 py-3 rounded-xl hover:bg-[#e88a82] transition-colors">START BUILDING</a>
+                    </div>
+                </div>
+
+                
+                <div class="mt-12 bg-white rounded-3xl p-8 border border-gray-200 relative overflow-hidden">
+                    <div id="progress-top-bar" class="absolute top-0 left-0 h-1 bg-[#ffb7b2] w-3/4 progress-segment"></div>
+                    <div class="flex flex-col md:flex-row items-center gap-8">
+                        <div class="w-32 h-24 relative flex-shrink-0">
+                            <span class="tapd-logo w-24 h-24 object-contain mx-auto animate-bounce" role="img" aria-label="Tap'd crab logo"></span>
+                            <div class="absolute -bottom-2 w-full text-center">
+                                <div class="w-24 h-2 bg-gray-100 rounded-full mx-auto">
+                                    <div id="progress-mini-bar" class="w-3/4 h-full bg-[#ffb7b2] rounded-full"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <h4 id="progress-label" class="pixel-font text-lg mb-1">75% Complete!</h4>
+                            <p class="hand-drawn text-2xl text-gray-600">"Your keyboard is almost ready! Just one more click to bring me to life."</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            
+            <aside class="w-full lg:w-96">
+                <div class="bg-[#2a2a2a] text-white rounded-3xl p-8 sticky top-32 shadow-2xl">
+                    <h2 class="pixel-font text-xl mb-8 uppercase tracking-widest text-[#ffb7b2]">Order Total</h2>
+                    
+                    <div class="space-y-4 mb-8">
+                        <div class="flex justify-between text-gray-400">
+                            <span>Subtotal</span>
+                            <span id="cart-subtotal" class="text-white">$284.00</span>
+                        </div>
+                        <div class="flex justify-between text-gray-400">
+                            <span>Shipping</span>
+                            <span class="text-[#ffb7b2]">FREE</span>
+                        </div>
+                        <div class="flex justify-between text-gray-400">
+                            <span>Tax (est.)</span>
+                            <span id="cart-tax" class="text-white">$22.72</span>
+                        </div>
+                        <div class="pt-4 border-t border-gray-700 flex justify-between items-end">
+                            <span class="pixel-font">TOTAL</span>
+                            <span id="cart-total" class="pixel-font text-3xl text-[#ffb7b2]">$306.72</span>
+                        </div>
+                    </div>
+
+                    <button id="checkout-btn" class="w-full pixel-font bg-[#ffb7b2] text-white py-5 rounded-xl hover:bg-[#e88a82] transition-all text-lg shadow-xl mb-6 disabled:opacity-50 disabled:cursor-not-allowed">
+                        <span class="checkout-label">CHECKOUT NOW</span>
+                        <span class="checkout-loading hidden">PROCESSING…</span>
+                    </button>
+
+                    <div class="flex items-center justify-center gap-3 text-xs text-gray-500 uppercase tracking-widest font-bold">
+                        <i class="ph-fill ph-lock text-[#ffb7b2]"></i>
+                        <span>SECURE ENCRYPTED CHECKOUT</span>
+                    </div>
+
+                    <div class="mt-8 pt-8 border-t border-gray-700">
+                        <p class="text-xs text-gray-400 mb-4">HAVE A DISCOUNT CODE?</p>
+                        <div class="flex gap-2">
+                            <input type="text" placeholder="TAPD-2024" class="bg-[#1a1a1a] border border-gray-700 rounded-lg px-4 py-2 flex-grow text-sm focus:ring-1 focus:ring-[#ffb7b2] outline-none">
+                            <button class="pixel-font bg-white/10 px-4 py-2 rounded-lg text-xs hover:bg-white/20 transition-colors">APPLY</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-6 p-6 border-2 border-dashed border-gray-300 rounded-2xl">
+                    <div class="flex items-center gap-3 mb-4">
+                        <i class="ph ph-truck text-2xl text-gray-400"></i>
+                        <p class="pixel-font text-sm">Shipping Times</p>
+                    </div>
+                    <div class="space-y-3">
+                        <div class="flex items-start gap-3">
+                            <div class="w-2 h-2 bg-[#ffb7b2] rounded-full mt-1.5 flex-shrink-0"></div>
+                            <p class="text-xs text-gray-500 leading-relaxed"><span class="font-bold text-[#2a2a2a]">In-stock parts</span> ship within <span class="font-bold">5 business days</span> from our workshop.</p>
+                        </div>
+                        <div class="flex items-start gap-3">
+                            <div class="w-2 h-2 bg-[#ffb7b2] rounded-full mt-1.5 flex-shrink-0"></div>
+                            <p class="text-xs text-gray-500 leading-relaxed"><span class="font-bold text-[#2a2a2a]">Premade keyboards</span> ship within <span class="font-bold">10 business days</span>.</p>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <footer class="bg-[#2a2a2a] text-white pt-16 pb-12">
+        <div class="container mx-auto px-6">
+            <div class="pt-12 border-t border-gray-800 flex flex-col md:flex-row justify-between items-center gap-8">
+                <div class="text-gray-500 text-sm">
+                    © 2024 tapd.diy. Made with <i class="ph-fill ph-heart text-[#ffb7b2] mx-1"></i> for the keyboard community.
+                </div>
+                <div class="flex gap-8 text-gray-400 text-sm">
+                    <a href="#" class="hover:text-white transition-colors">Privacy</a>
+                    <a href="#" class="hover:text-white transition-colors">Terms</a>
+                    <a href="#" class="hover:text-white transition-colors">Shipping</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Cart logic moved to the consolidated cart manager at the end of <body> -->
+
+
+</div>
+
+<div class="page-wrap overflow-hidden h-screen flex flex-col" id="page-learn" data-page="learn" style="display: none;">
+
+
+    
+    <nav class="w-full z-50 px-8 py-6 flex justify-between items-center bg-[#f4f2ee]/80 backdrop-blur-md border-b border-gray-200/50">
+        <a href="#" data-goto="landing" class="flex items-center gap-2">
+            <span class="tapd-logo w-10 h-10 object-contain" role="img" aria-label="Tap'd crab logo"></span>
+            <span class="pixel-font text-xl font-bold tracking-tighter">tapd.diy</span>
+        </a>
+        
+        <div class="hidden md:flex items-center gap-10 text-sm font-medium tracking-wide uppercase">
+            <a href="#" data-goto="shop" class="hover:text-[#ffb7b2] transition-colors">Shop</a>
+            <a href="#" data-goto="build" class="hover:text-[#ffb7b2] transition-colors">Build</a>
+            <a href="#" data-goto="learn" class="text-[#ffb7b2] transition-colors border-b-2 border-[#ffb7b2] pb-1">Learn</a>
+        </div>
+
+        <div class="flex items-center gap-6">
+            <button class="hover:opacity-70 transition-opacity" aria-label="Search"><i class="ph ph-magnifying-glass text-2xl"></i></button>
+            <button data-goto="cart" aria-label="Open cart" class="hover:opacity-70 transition-opacity relative">
+                <i class="ph ph-shopping-bag text-2xl"></i>
+                <span class="cart-count absolute -top-1 -right-1 bg-[#ffb7b2] text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold">0</span>
+            </button>
+        </div>
+    </nav>
+
+    
+    <main class="flex-grow flex items-center justify-center relative p-6">
+        
+        <div class="absolute inset-0 z-0 opacity-30 pointer-events-none select-none overflow-hidden">
+            <div class="w-full h-full pegboard-grid"></div>
+        </div>
+
+        
+        <div class="max-w-4xl w-full relative z-10 grid grid-cols-1 md:grid-cols-12 gap-12 items-center">
+            
+            
+            <div class="md:col-span-5 flex flex-col items-center md:items-start">
+                <div class="relative mb-8">
+                    
+                    <div class="animate-mascot w-40 h-40 bg-[#ffb7b2] rounded-[2rem] relative flex items-center justify-center shadow-2xl border-b-8 border-[#e88a82]">
+                        
+                        <div class="flex gap-4">
+                            <div class="w-4 h-4 bg-[#2a2a2a] rounded-sm"></div>
+                            <div class="w-4 h-4 bg-[#2a2a2a] rounded-sm"></div>
+                        </div>
+                        
+                        <div class="absolute bottom-10 left-6 w-4 h-2 bg-white/30 rounded-full"></div>
+                        <div class="absolute bottom-10 right-6 w-4 h-2 bg-white/30 rounded-full"></div>
+                    </div>
+                    
+                    
+                    <div class="absolute -top-12 -right-16 bg-white p-4 rounded-2xl shadow-xl border-2 border-[#2a2a2a] max-w-[180px]">
+                        <p class="pixel-font text-[10px] leading-relaxed text-[#2a2a2a]">
+                            HI THERE! LET'S FIND YOUR CLICK-MATE!
+                        </p>
+                        
+                        <div class="absolute -bottom-2 left-4 w-4 h-4 bg-white border-b-2 border-r-2 border-[#2a2a2a] rotate-45"></div>
+                    </div>
+                </div>
+
+                <div class="text-center md:text-left">
+                    <h1 class="pixel-font text-3xl md:text-4xl font-bold mb-4 leading-tight">
+                        WELCOME TO THE <br>
+                        <span class="text-[#ffb7b2]">WORKSHOP</span>
+                    </h1>
+                    <p class="text-gray-500 font-medium max-w-xs">
+                        New to custom keebs? Answer 3 quick questions and I'll build you a starter kit.
+                    </p>
+                </div>
+            </div>
+
+            
+            <div class="md:col-span-7">
+                <div class="glass-card rounded-[2.5rem] p-10 shadow-2xl relative overflow-hidden">
+                    
+                    <div class="absolute top-0 left-0 w-full h-2 bg-gray-100">
+                        <div class="progress-bar h-full bg-[#ffb7b2] w-1/3"></div>
+                    </div>
+                    
+                    <div class="mb-10">
+                        <span id="quiz-counter" class="pixel-font text-[10px] text-[#ffb7b2] font-bold tracking-[0.2em] uppercase">Question 01 of 03</span>
+                        <h2 id="quiz-question" class="pixel-font text-2xl font-bold mt-2">How do you want your keys to sound?</h2>
+                    </div>
+
+                    <div id="quiz-options" class="space-y-4">
+                        <!-- Options are rendered dynamically by the quiz script below -->
+                    </div>
+
+                    
+                    <div class="mt-10 flex justify-between items-center">
+                        <a href="#" data-goto="build" class="hand-drawn text-lg text-gray-400 hover:text-[#2a2a2a] transition-colors">
+                            "Actually, I know my stuff"
+                        </a>
+                        <div id="quiz-dots" class="flex gap-2">
+                            <div class="w-2 h-2 rounded-full bg-[#ffb7b2]" data-dot="1"></div>
+                            <div class="w-2 h-2 rounded-full bg-gray-200" data-dot="2"></div>
+                            <div class="w-2 h-2 rounded-full bg-gray-200" data-dot="3"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        
+        <div class="absolute bottom-20 left-10 opacity-20 rotate-12 pointer-events-none">
+            <div class="w-14 h-14 bg-white rounded-lg shadow-xl border-b-4 border-gray-200"></div>
+        </div>
+        <div class="absolute top-40 right-20 opacity-20 -rotate-6 pointer-events-none">
+            <div class="w-12 h-12 bg-[#ffb7b2] rounded-lg shadow-xl border-b-4 border-[#e88a82]"></div>
+        </div>
+    </main>
+
+    <script>
+      // Quiz logic — walks the user through 3 questions, then shows a result + CTA to the configurator.
+      (function () {
+        const questions = [
+          {
+            title: "How do you want your keys to sound?",
+            options: [
+              { label: 'The "Clicky" Classic', sub: "Like an old typewriter, loud and proud.", icon: "ph-speaker-hifi", iconBg: "bg-[#ffb7b2]/10", iconColor: "text-[#ffb7b2]" },
+              { label: 'The "Thocky" Cream',   sub: "Deep, muted, and buttery smooth.",       icon: "ph-drop",          iconBg: "bg-gray-100",   iconColor: "text-gray-400" },
+              { label: "Silent but Deadly",     sub: "Perfect for late night office grinds.",  icon: "ph-moon",          iconBg: "bg-gray-100",   iconColor: "text-gray-400" }
+            ]
+          },
+          {
+            title: "How much keyboard do you need?",
+            options: [
+              { label: "Compact (no numpad)",       sub: "65–75% layouts. Minimal desk footprint.",       icon: "ph-square",        iconBg: "bg-[#ffb7b2]/10", iconColor: "text-[#ffb7b2]" },
+              { label: "Standard (with F-row)",     sub: "80% layout. Function keys, no numpad.",         icon: "ph-rectangle",     iconBg: "bg-gray-100",   iconColor: "text-gray-400" },
+              { label: "Full-size (numpad please)", sub: "98% layout. Crunch numbers and code.",          icon: "ph-grid-four",     iconBg: "bg-gray-100",   iconColor: "text-gray-400" }
+            ]
+          },
+          {
+            title: "What's your typing personality?",
+            options: [
+              { label: "Workhorse",  sub: "Long sessions, code, writing, emails.",        icon: "ph-briefcase",   iconBg: "bg-[#ffb7b2]/10", iconColor: "text-[#ffb7b2]" },
+              { label: "Gamer",      sub: "Fast inputs, low latency, RGB welcome.",       icon: "ph-game-controller", iconBg: "bg-gray-100", iconColor: "text-gray-400" },
+              { label: "Aesthete",   sub: "It has to look as good as it sounds.",         icon: "ph-sparkle",     iconBg: "bg-gray-100",   iconColor: "text-gray-400" }
+            ]
+          }
+        ];
+
+        const counterEl = document.getElementById('quiz-counter');
+        const questionEl = document.getElementById('quiz-question');
+        const optionsEl = document.getElementById('quiz-options');
+        const dotsEl = document.getElementById('quiz-dots');
+
+        let currentIndex = 0;
+        const answers = [];
+
+        function renderQuestion(idx) {
+          const q = questions[idx];
+          const num = String(idx + 1).padStart(2, '0');
+          counterEl.textContent = `Question ${num} of 03`;
+          questionEl.textContent = q.title;
+
+          // Build option buttons
+          optionsEl.innerHTML = q.options.map((opt, i) => `
+            <button class="quiz-option w-full flex items-center justify-between p-6 bg-white/50 border-2 border-transparent rounded-2xl transition-all group" data-answer="${opt.label}">
+              <div class="flex items-center gap-5">
+                <div class="w-12 h-12 ${opt.iconBg} rounded-xl flex items-center justify-center">
+                  <i class="ph-bold ${opt.icon} text-2xl ${opt.iconColor}"></i>
+                </div>
+                <div class="text-left">
+                  <h4 class="pixel-font text-sm font-bold">${opt.label}</h4>
+                  <p class="text-xs text-gray-400 mt-0.5">${opt.sub}</p>
+                </div>
+              </div>
+              <i class="ph-bold ph-caret-right text-gray-300 group-hover:text-[#ffb7b2]"></i>
+            </button>
+          `).join('');
+
+          // Update progress dots
+          dotsEl.querySelectorAll('[data-dot]').forEach(dot => {
+            const dotNum = parseInt(dot.getAttribute('data-dot'), 10);
+            dot.className = (dotNum <= idx + 1)
+              ? 'w-2 h-2 rounded-full bg-[#ffb7b2]'
+              : 'w-2 h-2 rounded-full bg-gray-200';
+          });
+
+          // Update progress bar
+          const progressBar = document.querySelector('.progress-bar');
+          if (progressBar) {
+            progressBar.style.width = (((idx + 1) / questions.length) * 100) + '%';
+          }
+
+          // Wire option clicks
+          optionsEl.querySelectorAll('.quiz-option').forEach(btn => {
+            btn.addEventListener('click', () => {
+              answers.push(btn.getAttribute('data-answer'));
+              if (currentIndex < questions.length - 1) {
+                currentIndex++;
+                renderQuestion(currentIndex);
+              } else {
+                showResults();
+              }
+            });
+          });
+        }
+
+        function showResults() {
+          counterEl.textContent = "All done!";
+          questionEl.textContent = "Your starter kit is ready.";
+          optionsEl.innerHTML = `
+            <div class="bg-white p-6 rounded-2xl border-2 border-[#ffb7b2]/30 space-y-3">
+              <p class="text-xs text-gray-400 uppercase tracking-widest font-bold">Based on your answers</p>
+              <ul class="space-y-2 text-sm">
+                <li class="flex justify-between"><span class="text-gray-500">Sound profile</span><span class="font-bold">${answers[0]}</span></li>
+                <li class="flex justify-between"><span class="text-gray-500">Layout</span><span class="font-bold">${answers[1]}</span></li>
+                <li class="flex justify-between"><span class="text-gray-500">Style</span><span class="font-bold">${answers[2]}</span></li>
+              </ul>
+            </div>
+            <a href="#" data-goto="build" class="block w-full text-center pixel-font bg-[#2a2a2a] text-white py-4 rounded-xl hover:bg-black transition-all shadow-lg">
+              BUILD MY KEYBOARD →
+            </a>
+          `;
+          // Fill all dots
+          dotsEl.querySelectorAll('[data-dot]').forEach(dot => {
+            dot.className = 'w-2 h-2 rounded-full bg-[#ffb7b2]';
+          });
+        }
+
+        // Kick things off
+        renderQuestion(0);
+      })();
+    </script>
+
+    
+    <footer class="px-8 py-6 flex justify-between items-center text-[10px] font-bold uppercase tracking-widest text-gray-400">
+        <div>© 2026 TAPD.DIY — HANDMADE IN MANCHESTER &amp; LONDON</div>
+        <div class="flex gap-6 items-center">
+            <a href="#" class="hover:text-[#2a2a2a]">TOS</a>
+            <a href="#" class="hover:text-[#2a2a2a]">PRIVACY</a>
+            <a href="#" class="hover:text-[#2a2a2a]">HELP CENTER</a>
+            <a href="https://github.com/YOUR_USERNAME/tapd-diy" target="_blank" rel="noopener" class="flex items-center gap-1.5 hover:text-[#2a2a2a]" aria-label="Source on GitHub">
+                <i class="ph ph-github-logo text-base"></i>
+                <span>SOURCE</span>
+            </a>
+        </div>
+    </footer>
+
+
+</div>
+
+<script>
+  // Single-file router: swap which .page-wrap is visible based on data-goto clicks
+  (function () {
+    function showPage(pageId) {
+      document.querySelectorAll('.page-wrap').forEach(function (el) {
+        el.style.display = (el.dataset.page === pageId) ? '' : 'none';
+      });
+      // Scroll the artifact viewport to the top after a switch
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+    // Delegate clicks on anything with data-goto
+    document.addEventListener('click', function (ev) {
+      var target = ev.target.closest('[data-goto]');
+      if (!target) return;
+      ev.preventDefault();
+      var pageId = target.getAttribute('data-goto');
+      if (pageId) showPage(pageId);
+    });
+    // Expose for debugging
+    window.tapdGoto = showPage;
+  })();
+</script>
+
+<script>
+  // ============================================================
+  //  TAPD CART MANAGER
+  //  Single source of truth for cart state, persisted to localStorage.
+  //  Wires: add-to-cart buttons, cart badges everywhere, cart page render,
+  //  Stripe checkout via /api/checkout serverless function.
+  // ============================================================
+  (function () {
+    const STORAGE_KEY = 'tapd_cart_v1';
+    const TAX_RATE = 0.08;
+
+    // ---------- STATE ----------
+    let cart = [];
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) cart = JSON.parse(raw);
+    } catch (e) {
+      console.warn('[tapd] could not parse stored cart, starting empty', e);
+      cart = [];
+    }
+
+    function persist() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cart)); }
+      catch (e) { console.warn('[tapd] localStorage write failed', e); }
+    }
+
+    function fmt(n) { return '$' + Number(n).toFixed(2); }
+
+    function totalQty() { return cart.reduce((s, i) => s + (i.qty || 1), 0); }
+    function subtotal() { return cart.reduce((s, i) => s + i.price * (i.qty || 1), 0); }
+
+    // ---------- BADGES (every nav has one) ----------
+    function renderBadges() {
+      const qty = totalQty();
+      document.querySelectorAll('.cart-count').forEach(el => {
+        el.textContent = qty;
+        el.style.display = qty === 0 ? 'none' : '';
+      });
+    }
+
+    // ---------- CART PAGE RENDER ----------
+    function renderCartPage() {
+      const container = document.getElementById('cart-items');
+      const emptyState = document.getElementById('cart-empty-state');
+      const subEl = document.getElementById('cart-subtotal');
+      const taxEl = document.getElementById('cart-tax');
+      const totEl = document.getElementById('cart-total');
+      if (!container) return;
+
+      // Clear (but keep empty-state node so we can toggle it)
+      Array.from(container.querySelectorAll('[data-cart-item]')).forEach(n => n.remove());
+
+      if (cart.length === 0) {
+        if (emptyState) emptyState.classList.remove('hidden');
+      } else {
+        if (emptyState) emptyState.classList.add('hidden');
+        cart.forEach((item, idx) => {
+          const row = document.createElement('div');
+          row.className = 'pixel-item-card p-6 rounded-2xl flex items-center gap-6 group';
+          row.setAttribute('data-cart-item', '');
+          row.setAttribute('data-idx', String(idx));
+          row.innerHTML = `
+            <div class="w-24 h-24 bg-[#f8f7f2] rounded-xl flex items-center justify-center p-4">
+              <div class="pixel-font text-xs text-gray-400">${escapeHtml(item.sku || '·')}</div>
+            </div>
+            <div class="flex-grow">
+              <h3 class="pixel-font text-lg">${escapeHtml(item.name)}</h3>
+              <p class="text-xs text-gray-400 mt-1 uppercase tracking-widest font-bold">${escapeHtml(item.variant || '')}</p>
+              ${item.qty > 1 ? `<p class="text-xs text-gray-500 mt-1">Qty: ${item.qty}</p>` : ''}
+            </div>
+            <div class="text-right">
+              <p class="pixel-font text-xl">${fmt(item.price * (item.qty || 1))}</p>
+              <button data-remove data-idx="${idx}" class="text-xs text-gray-400 hover:text-[#ffb7b2] mt-2 underline">Remove</button>
+            </div>
+          `;
+          // insertBefore the empty-state so empty-state stays at the bottom
+          if (emptyState) container.insertBefore(row, emptyState);
+          else container.appendChild(row);
+        });
+      }
+
+      // Totals
+      const sub = subtotal();
+      const tax = sub * TAX_RATE;
+      const tot = sub + tax;
+      if (subEl) subEl.textContent = fmt(sub);
+      if (taxEl) taxEl.textContent = fmt(tax);
+      if (totEl) totEl.textContent = fmt(tot);
+
+      // Checkout button enabled state
+      const btn = document.getElementById('checkout-btn');
+      if (btn) btn.disabled = cart.length === 0;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[c]);
+    }
+
+    // ---------- ACTIONS ----------
+    function addItem(item) {
+      // Merge by sku if present, else by name
+      const key = item.sku || item.name;
+      const existing = cart.find(i => (i.sku || i.name) === key);
+      if (existing) existing.qty = (existing.qty || 1) + (item.qty || 1);
+      else cart.push({ ...item, qty: item.qty || 1 });
+      persist();
+      renderBadges();
+      renderCartPage();
+      toast(`Added ${item.name}`);
+    }
+
+    function removeItem(idx) {
+      cart.splice(idx, 1);
+      persist();
+      renderBadges();
+      renderCartPage();
+    }
+
+    // ---------- TOAST ----------
+    let toastEl;
+    function toast(msg) {
+      if (!toastEl) {
+        toastEl = document.createElement('div');
+        toastEl.className = 'tapd-toast';
+        document.body.appendChild(toastEl);
+      }
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => toastEl.classList.remove('show'), 1800);
+    }
+
+    // ---------- WIRING: shop product cards ----------
+    // Each product-card has an inner h3 (name) and a $ price span. The "QUICK ADD"
+    // button is inside .product-card; clicking it shouldn't navigate away.
+    document.addEventListener('click', function (ev) {
+      const qa = ev.target.closest('.product-card button');
+      if (!qa) return;
+      if (!qa.textContent.toUpperCase().includes('QUICK ADD')) return;
+      ev.preventDefault();
+      ev.stopPropagation(); // don't trigger router or card click
+
+      const card = qa.closest('.product-card');
+      const name = card.querySelector('h3')?.textContent.trim() || 'Mystery item';
+      const priceText = card.querySelector('span.pixel-font.text-sm, span.pixel-font.text-base, p.pixel-font.text-xl')?.textContent.trim() || '';
+      const priceNum = parseFloat(priceText.replace(/[^0-9.]/g, '')) || 0;
+      const variant = card.querySelector('h3 + p, .text-xs.uppercase')?.textContent.trim() || '';
+      const sku = card.getAttribute('data-sku') || slugify(name);
+      addItem({ sku, name, variant, price: priceNum });
+    });
+
+    // ---------- WIRING: build configurator ADD TO CART ----------
+    const buildCta = document.getElementById('build-add-to-cart');
+    if (buildCta) {
+      buildCta.addEventListener('click', function (ev) {
+        // Read the total price from the configurator total row
+        const totalText = document.querySelector('#page-build .pixel-font.text-xl')?.textContent.trim() || '$0';
+        const priceNum = parseFloat(totalText.replace(/[^0-9.]/g, '')) || 0;
+        // Read the active option labels to describe the variant
+        const selected = Array.from(document.querySelectorAll('#page-build .option-card.active .pixel-font'))
+          .map(el => el.textContent.trim())
+          .filter(Boolean)
+          .slice(0, 4)
+          .join(' · ') || 'Custom build';
+        addItem({
+          sku: 'custom-build-' + Date.now(),
+          name: 'Custom Tap\'d Build',
+          variant: selected,
+          price: priceNum
+        });
+        // The data-goto="cart" on this element will then route to cart
+      });
+    }
+
+    // ---------- WIRING: remove buttons (event delegation) ----------
+    document.addEventListener('click', function (ev) {
+      const rm = ev.target.closest('[data-remove]');
+      if (!rm) return;
+      ev.preventDefault();
+      const idx = parseInt(rm.getAttribute('data-idx'), 10);
+      if (Number.isNaN(idx)) return;
+      const row = rm.closest('[data-cart-item]');
+      if (row) {
+        row.classList.add('removing');
+        setTimeout(() => removeItem(idx), 350);
+      } else {
+        removeItem(idx);
+      }
+    });
+
+    // ---------- WIRING: checkout ----------
+    const checkoutBtn = document.getElementById('checkout-btn');
+    if (checkoutBtn) {
+      checkoutBtn.addEventListener('click', async function () {
+        if (cart.length === 0) return;
+        const label = checkoutBtn.querySelector('.checkout-label');
+        const loading = checkoutBtn.querySelector('.checkout-loading');
+        label?.classList.add('hidden');
+        loading?.classList.remove('hidden');
+        checkoutBtn.disabled = true;
+
+        try {
+          const res = await fetch('/api/checkout', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ items: cart })
+          });
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({ error: 'Unknown server error' }));
+            throw new Error(err.error || `HTTP ${res.status}`);
+          }
+          const { url } = await res.json();
+          if (!url) throw new Error('No checkout URL returned');
+          window.location.href = url;
+        } catch (err) {
+          console.error('[tapd] checkout failed', err);
+          toast('Checkout failed — see console');
+          label?.classList.remove('hidden');
+          loading?.classList.add('hidden');
+          checkoutBtn.disabled = false;
+        }
+      });
+    }
+
+    // ---------- WIRING: post-checkout return handling ----------
+    // Stripe will redirect back to /?success=true on success, /?canceled=true on cancel
+    const params = new URLSearchParams(location.search);
+    if (params.get('success') === 'true') {
+      cart = [];
+      persist();
+      setTimeout(() => toast('Order placed! Check your email.'), 400);
+      // strip query string so a refresh doesn't re-trigger
+      history.replaceState({}, '', location.pathname);
+    } else if (params.get('canceled') === 'true') {
+      setTimeout(() => toast('Checkout canceled — your cart is saved.'), 400);
+      history.replaceState({}, '', location.pathname);
+    }
+
+    function slugify(s) {
+      return String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    }
+
+    // ---------- INITIAL PAINT ----------
+    renderBadges();
+    renderCartPage();
+
+    // Expose for debugging
+    window.tapdCart = { get: () => cart, add: addItem, clear: () => { cart = []; persist(); renderBadges(); renderCartPage(); } };
+  })();
+</script>
+
+</body>
+</html>
